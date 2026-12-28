@@ -8,9 +8,14 @@ NUMERIC_FIELDS = {
     "line_width": (1, 12), "bins": (16, 128), "bars": (4, 128), "length": (0.1, 1.0),
     "dots": (4, 64), "dot_size": (3, 40), "font_size": (12, 200), "size": (0.1, 0.95),
     "duty": (0.05, 0.9), "amount": (0.0, 2.0), "decay": (1.0, 12.0), "turns_per_beat": (0.1, 4.0),
+    "cols": (4, 48), "rows": (2, 24), "inner": (0.05, 0.45), "outer": (0.2, 0.49),
+    "radius": (0.1, 0.45), "trail": (0.0, 1.0),
 }
 BOOL_FIELDS = {"bold", "italic", "enabled"}
-STR_FIELDS = {"align": ["center", "left", "right"]}
+STR_FIELDS = {"align": ["center", "left", "right"],
+              "shape": ["theme", "squircle", "circle", "sharp"],
+              "effect": ["none", "pulse", "gradient", "blink"]}
+TEXT_FIELDS = {"text"}
 
 
 def settings_widgets(renderer, x, y, w):
@@ -99,6 +104,8 @@ def module_widgets(renderer, x, y, w, spec):
         cy = y + 24 + len(widgets) * 54
         if key in BOOL_FIELDS:
             widgets.append(Toggle(x, cy, w, key, bool(value), lambda v, k=key: spec.__setitem__(k, v)))
+        elif key in TEXT_FIELDS:
+            widgets.append(TextInput(x, cy, w, key, str(value), lambda v, k=key: spec.__setitem__(k, v)))
         elif key in STR_FIELDS:
             opts = STR_FIELDS[key]
             idx = opts.index(value) if value in opts else 0
@@ -116,7 +123,10 @@ def module_widgets(renderer, x, y, w, spec):
             current = value if value.startswith("#") else rgb_to_hex(renderer.config.resolve_color(value or "accent"))
             widgets.append(ColorInput(x, cy, w, key + ("" if value else " (empty=off)"), current,
                                       lambda v, k=key: spec.__setitem__(k, v)))
-    by = y + 24 + len(widgets) * 54 + 8
+    widgets.append(Slider(x, y + 24 + len(widgets) * 54, w, "panel alpha", 0, 255,
+                          int(spec.get("panel_alpha", 220)),
+                          lambda v: spec.__setitem__("panel_alpha", int(v))))
+    by = y + 24 + (len(widgets) + 1) * 54 + 8
     widgets.append(Button(x, by, (w - 16) // 2, 34, "Remove module",
                           lambda: renderer.remove_module(spec), accent=False))
     widgets.append(Button(x + (w + 16) // 2, by, (w - 16) // 2, 34, "Close",

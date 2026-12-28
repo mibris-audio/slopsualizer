@@ -115,7 +115,9 @@ Drop `.ttf`/`.otf` files into **`assets/fonts/`** (that path is editable in the 
 
 ## Modules
 
-Available module types: **oscilloscope**, **spectrogram**, **title**, **frequency bars**, **spectrum line**, **spectrum dots** (invisible spectrum line with theme-shaped markers riding it), **waveform dots** (same idea, riding the oscilloscope line), **BPM**, **blink light**, **pulse shape**, **spinning shape** — the last three are driven by the BPM.
+Available module types: **oscilloscope**, **spectrogram**, **input** (song name, formerly "title"), **text label** (custom text with BPM-bound effects: pulse / color gradient / blink), **frequency bars**, **spectrum line**, **spectrum dots** (invisible spectrum line with theme-shaped markers riding it), **waveform dots**, **mirror scope**, **radial bars**, **dot matrix**, **VU meter**, **BPM**, **blink light**, **pulse shape**, **spinning shape**, **beat ring**, **orbit** — the BPM-flavored ones (blink/pulse/spin/ring/orbit/label effects) are driven by the BPM.
+
+Every module popup has a **panel alpha** slider (background box transparency). Shape modules (bars, dots, blink, pulse, spin, VU, orbit, matrix) have a **shape** dropdown — `theme` (default, follows the active theme), `squircle`, `circle`, or `sharp`.
 
 ## Live editing in the running visualizer
 

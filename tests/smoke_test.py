@@ -252,6 +252,9 @@ def main():
     from slopsualizer.audio_engine import engine_from_config
     eng3 = engine_from_config(r.config)
     assert eng3.mode == "system", "desktop audio should be the default source"
+    assert "input" in REG2 and "title" in REG2, "input module with title alias"
+    assert default_spec("label")["effect"] == "none"
+    assert default_spec("blink")["shape"] == "theme"
     r.popup = {"kind": "module", "spec": default_spec("bars")}
     ws = module_widgets(r, 20, 50, 440, r.popup["spec"])
     assert len(ws) >= 3

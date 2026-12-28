@@ -1,3 +1,5 @@
+import pygame
+
 from .base import Module
 
 
@@ -11,4 +13,4 @@ class BlinkModule(Module):
         if not on:
             return
         d = min(w, h) * float(self.spec.get("size", 0.5))
-        self.themed_shape(surface, color, (x + w / 2 - d / 2, y + h / 2 - d / 2, d, d), ctx)
+        self.themed_shape(surface, color, (x + w / 2 - d / 2, y + h / 2 - d / 2, d, d), ctx, shape=self.spec.get("shape", "theme"))

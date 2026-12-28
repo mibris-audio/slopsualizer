@@ -1,3 +1,5 @@
+import pygame
+
 from .base import Module
 
 
@@ -29,4 +31,4 @@ class WaveDotsModule(Module):
             mag = self.smooth.get(i, 0.0)
             cy = y + h / 2 - mag * inner_h / 2
             d = max(3.0, size)
-            self.themed_shape(surface, color, (cx - d / 2, cy - d / 2, d, d), ctx)
+            self.themed_shape(surface, color, (cx - d / 2, cy - d / 2, d, d), ctx, shape=self.spec.get("shape", "theme"))

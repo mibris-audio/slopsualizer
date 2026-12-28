@@ -1,5 +1,7 @@
 import math
 
+import pygame
+
 from .base import Module
 
 
@@ -12,4 +14,4 @@ class PulseModule(Module):
         base = min(w, h) * float(self.spec.get("size", 0.35))
         d = base * (1.0 + float(self.spec.get("amount", 0.6)) * envelope)
         color = ctx.resolve_color(self.spec, "color", "accent2")
-        self.themed_shape(surface, color, (x + w / 2 - d / 2, y + h / 2 - d / 2, d, d), ctx)
+        self.themed_shape(surface, color, (x + w / 2 - d / 2, y + h / 2 - d / 2, d, d), ctx, shape=self.spec.get("shape", "theme"))

@@ -1,3 +1,5 @@
+import pygame
+
 from .base import Module
 
 
@@ -27,7 +29,7 @@ class BarsModule(Module):
             bar_rect = (bx, y + h - pad - bh, bar_w, bh)
             if ctx.config.theme.corner == "circle":
                 radius = int(min(bar_w, bh) // 2)
-                self.themed_shape(surface, c, bar_rect, ctx, radius_override=radius)
+                self.themed_shape(surface, c, bar_rect, ctx, radius_override=radius, shape=self.spec.get("shape", "theme"))
             else:
                 radius = min(ctx.config.theme.corner_radius_for(int(bar_w), int(bh)), int(bar_w) // 2)
-                self.themed_shape(surface, c, bar_rect, ctx, radius_override=radius)
+                self.themed_shape(surface, c, bar_rect, ctx, radius_override=radius, shape=self.spec.get("shape", "theme"))
