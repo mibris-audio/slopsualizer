@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 import tempfile
@@ -70,7 +71,46 @@ def main():
             module.update(1 / 60, engine2, ctx)
             module.draw(screen, rect, ctx)
     pygame.quit()
+
+    from types import SimpleNamespace
+    from slopsualizer.gui.app import GuiApp
+    args = SimpleNamespace(audio=tmp2 if (tmp2 := _make_wav()) else None, input="file",
+                           device=None, loop=False, config=None, title=None)
+    app = GuiApp(args, config_path=os.path.join(tempfile.mkdtemp(), "cfg.json"))
+    for section in ["General", "Theme", "Colors", "Background & Font", "Modules"]:
+        app._switch(section)
+        app.section_widgets = []
+        app.sidebar_widgets = []
+        app.bottom_widgets = []
+        app.draw(pygame.mouse.get_pos(), 1 / 60)
+        app.all_widgets = app.sidebar_widgets + app.section_widgets + app.bottom_widgets
+    app._switch("Modules")
+    app._add_module()
+    assert len(app.data["modules"]) == 4
+    app._remove_module()
+    assert len(app.data["modules"]) == 3
+    app.save()
+    assert os.path.exists(app.config_path)
+    with open(app.config_path) as fh:
+        saved = json.load(fh)
+    assert saved["modules"] == app.data["modules"]
+    pygame.quit()
+
+    from slopsualizer.audio_engine import AudioEngine as AE
+    eng = AE(mode="file", path=args.audio, loop=True)
+    eng.ring = np.zeros(8192, dtype=np.float32)
+    eng._push(np.sin(np.linspace(0, 50, 4096)).astype(np.float32))
+    assert eng.get_waveform(100).std() > 0
+    eng.loop = True
     print("SMOKE TEST PASSED")
+
+
+def _make_wav():
+    sr = 44100
+    t = np.linspace(0, 1, sr, endpoint=False)
+    path = os.path.join(tempfile.mkdtemp(), "tone.wav")
+    sf.write(path, 0.4 * np.sin(2 * np.pi * 220 * t), sr)
+    return path
 
 
 if __name__ == "__main__":

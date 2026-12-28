@@ -18,9 +18,17 @@ pip install -r requirements.txt
 python -m slopsualizer --audio path/to/song.mp3
 python -m slopsualizer --input mic
 python -m slopsualizer --audio song.wav --config myconfig.json --title "My Song"
+python -m slopsualizer --audio song.mp3 --loop          # loop the file
+python -m slopsualizer --list-devices                  # show audio devices
+python -m slopsualizer --input mic --device 2          # pick a specific device
+python -m slopsualizer --configure                     # open the config GUI
 ```
 
 Press `ESC` or `Q` to quit.
+
+## Config GUI
+
+`python -m slopsualizer --configure` opens an editor window with a live animated preview of your layout. Edit the window/grid, theme and corner style, all theme colors, background image, fonts, and each module (position, colors, options, enable/disable, add/remove). `Save` writes the JSON config, `Run` saves and launches the visualizer immediately with the audio arguments you passed on the command line.
 
 ## Layout
 
