@@ -183,9 +183,19 @@ def main():
     r.set_grid("cols", 3)
     assert r.config.grid["cols"] == 3 and len(r.rects) == len(r.modules)
     r.set_grid("cols", 2)
-    rect0 = r.rects[0]
-    assert r._resize_zone(rect0, (rect0[0] + rect0[2], rect0[1] + rect0[3]))
-    assert not r._resize_zone(rect0, (rect0[0] + 5, rect0[1] + 5))
+    r.config.data["auto_fit"] = True
+    spec = r.config.modules[0]
+    spec["cell"].update({"col": 1, "col_span": 5})
+    r.fit_modules()
+    assert spec["cell"]["col_span"] == 1, "auto fit must clamp spans to the grid"
+    r.set_auto_fit(False)
+    assert r.config.data["auto_fit"] is False
+    fc = r.free_cell()
+    assert isinstance(fc, tuple) and len(fc) == 2
+    items, shelf_h = r._shelf_metrics()
+    assert len(items) == len(REG2)
+    widths = [ir.width for _, ir in items]
+    assert len(set(widths)) > 1, "shelf boxes should be dynamic per label width"
     from slopsualizer.gui.widgets import Slider
     vals = []
     s = Slider(0, 0, 100, "bars", 4, 128, 32, vals.append)

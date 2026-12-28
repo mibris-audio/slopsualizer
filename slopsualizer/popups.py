@@ -39,7 +39,9 @@ def settings_widgets(renderer, x, y, w):
                           renderer.set_audio_loop))
     devs = renderer.audio_devices()
     current = audio.get("device")
-    label = "default" if current is None else next((d for d in devs if d.startswith(f"[{current}]")), "default")
+    label = audio.get("device_name") or ("default" if current is None else next((d for d in devs if d.startswith(f"[{current}]")), "default"))
+    widgets.append(Toggle(x, ly + 290, col_w, "auto fit modules to grid", bool(data.get("auto_fit", True)),
+                          renderer.set_auto_fit))
     widgets.append(Dropdown(x, ly + 44, col_w, "audio device", devs,
                             devs.index(label) if label in devs else 0, renderer.set_audio_device))
     widgets.append(Label(x, ly + 92, col_w, renderer.audio_status or " ", size=15, color_key="accent"))

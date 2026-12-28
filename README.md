@@ -59,12 +59,12 @@ sudo pacman -S portaudio                 # Arch
 
 (On Windows and macOS this step is **not needed** — the library is already included.)
 
-**5. Run it — no terminal needed**
+**5. Install & run — no terminal needed**
 
-Just double-click the launcher script in the project folder:
+All launcher scripts live in the **`scripts/`** folder:
 
-- **Windows:** double-click `run.bat` (or `configure.bat` for the config GUI)
-- **macOS/Linux:** double-click `run.sh` (or `configure.sh`) — if it complains about permissions, run `chmod +x run.sh configure.sh` once in a terminal
+- **Windows:** double-click `scripts\install.bat` once, then `scripts\run.bat` (or `configure.bat` for the config GUI)
+- **macOS/Linux:** run `scripts/install.sh` once (or `chmod +x scripts/*.sh` if needed), then double-click `scripts/run.sh` (or `configure.sh`)
 
 Or from a terminal, if you prefer:
 
@@ -89,7 +89,7 @@ That's all — the audio source is no longer a command-line option. Pick it in t
 
 `system` is the default source and captures what your computer plays:
 
-- **Windows:** automatic via the `soundcard` package's WASAPI loopback support (installed with `requirements.txt`) — no extra software needed.
+- **Windows:** automatic via the `soundcard` package's WASAPI loopback support (installed with `requirements.txt`) — no extra software needed. It follows your default playback device, so if you use an audio interface, make sure it is the Windows default output; you can also pick a specific loopback device in the device dropdown.
 - **macOS:** install [BlackHole](https://existential.audio/blackhole/) (free) once, then pick it in the device dropdown.
 - **Linux:** use the PulseAudio/PipeWire monitor source (e.g. the "Monitor of …" input) as the device.
 
@@ -122,7 +122,8 @@ The display stays completely clean (no HUD) until you hover:
 - **Bottom shelf** — hover the bottom edge to reveal the `+ modules` tab; click it to unfold a shelf with every module type (an `x` button on the shelf or the tab closes it again). Drag a module from the shelf onto a grid cell to place it there. Drag existing modules between cells to rearrange.
 - **Moving the window** — in borderless mode, drag the top strip of the window to move it; drag the bottom-right corner to resize it.
 - **Per-module edit** — hover a module to reveal a small button at its top-right; click it for that module's colors, options, bold/italic, remove.
-- **Resizing** — drag a module's bottom-right corner (a handle appears on hover) to change its grid span live; drag its body to move it between cells. Grid columns/rows are adjustable in the settings popup. The default window is 1920×1080 on a 16×9 grid, so grid cells (and the default modules) come out square; pick another resolution in the settings popup (1280×720 … 3840×2160).
+- **Resizing** — hover a module to get arrow buttons (`<` `>` `^` `v`) at its bottom-right corner to shrink/grow its grid span; drag the module body to move it between cells. Dropping onto an occupied cell auto-picks the nearest free cell ("auto fit modules to grid" toggle in settings — when off, modules are clamped only manually). Grid columns/rows are adjustable in the settings popup. The default window is 1920×1080 on a 16×9 grid, so grid cells (and the default modules) come out square; pick another resolution in the settings popup (1280×720 … 3840×2160). Dragging shows a live preview of the target cell, and dropped/moved modules settle with a small gravity-style animation.
+- **Shelf** — module buttons size themselves to their labels and wrap into rows.
 - **Settings (gear)** — hover the top-right corner for the gear button. Popup includes audio source + file browser, **sensitivity** slider (scales all spectrum-based modules — raise it if bars/spectrogram look flat), **window mode** (borderless / fullscreen / movable windowed, applied live), fonts folder, background image path, theme, grid size, and color overrides. Override precedence: **Main (whole program) > All Modules > module-specific > theme** — Main and All Modules overwrite any per-module color picks.
 - **BPM module** — shows `123BPM`; hover it to reveal `+`/`-` buttons (20–300 BPM), live at runtime.
 
