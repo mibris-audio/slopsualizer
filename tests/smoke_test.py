@@ -78,10 +78,9 @@ def main():
 
     from types import SimpleNamespace
     from slopsualizer.gui.app import GuiApp
-    args = SimpleNamespace(audio=tmp2 if (tmp2 := _make_wav()) else None, input="file",
-                           device=None, loop=False, config=None, title=None)
+    args = SimpleNamespace(config=None, title=None)
     app = GuiApp(args, config_path=os.path.join(tempfile.mkdtemp(), "cfg.json"))
-    for section in ["General", "Theme", "Colors", "Background & Font", "Modules"]:
+    for section in ["General", "Audio", "Theme", "Colors", "Background & Font", "Modules"]:
         app._switch(section)
         app.section_widgets = []
         app.sidebar_widgets = []
@@ -101,7 +100,8 @@ def main():
     pygame.quit()
 
     from slopsualizer.audio_engine import AudioEngine as AE
-    eng = AE(mode="file", path=args.audio, loop=True)
+    tone = _make_wav()
+    eng = AE(mode="file", path=tone, loop=True)
     eng.ring = np.zeros(8192, dtype=np.float32)
     eng._push(np.sin(np.linspace(0, 50, 4096)).astype(np.float32))
     assert eng.get_waveform(100).std() > 0
@@ -131,6 +131,9 @@ def main():
     r.popup_close_rect = None
     r.hud_buttons = []
     r.gear_hover = 0.0
+    r.audio_status = ""
+    r.browse_open = False
+    r.browse_folder = "."
     r.screen = pygame.display.get_surface()
     r.rebuild_modules()
     r.runtime.bpm = 128
@@ -166,7 +169,17 @@ def main():
     r.popup = {"kind": "settings"}
     from slopsualizer.popups import settings_widgets, module_widgets
     ws = settings_widgets(r, 20, 50, 440)
-    assert len(ws) >= 8
+    assert len(ws) >= 10
+    r.browse_open = True
+    ws = settings_widgets(r, 20, 50, 440)
+    assert len(ws) >= 11, "file browser submenu should add widgets"
+    r.browse_open = False
+    assert "audio" in r.config.data and r.config.data["audio"]["mode"] == "mic"
+    r.set_audio_mode  # bound method exists
+    r.config.data["audio"]["path"] = ""
+    from slopsualizer.audio_engine import engine_from_config
+    eng3 = engine_from_config(r.config)
+    assert eng3.mode == "mic"
     r.popup = {"kind": "module", "spec": default_spec("bars")}
     ws = module_widgets(r, 20, 50, 440, r.popup["spec"])
     assert len(ws) >= 3

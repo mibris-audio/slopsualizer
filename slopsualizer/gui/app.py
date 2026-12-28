@@ -13,7 +13,7 @@ from ..modules import REGISTRY, LABELS
 from ..theme import THEMES
 from .widgets import Button, ColorInput, Dropdown, Slider, TextInput, Toggle, rgb_to_hex
 
-SECTIONS = ["General", "Theme", "Colors", "Background & Font", "Modules"]
+SECTIONS = ["General", "Audio", "Theme", "Colors", "Background & Font", "Modules"]
 MODULE_LABELS = LABELS
 
 
@@ -179,6 +179,8 @@ class GuiApp:
         surf = pygame.Surface((w, 630), pygame.SRCALPHA)
         if self.section == "General":
             self._section_general(surf, 20, 20, w - 40)
+        elif self.section == "Audio":
+            self._section_audio(surf, 20, 20, w - 40)
         elif self.section == "Theme":
             self._section_theme(surf, 20, 20, w - 40)
         elif self.section == "Colors":
@@ -199,6 +201,17 @@ class GuiApp:
         self.section_widgets.append(Slider(x, y + 192, w, "grid rows", 1, 4, grid["rows"], lambda v: grid.__setitem__("rows", int(v))))
         self.section_widgets.append(Slider(x, y + 240, w, "grid gap", 0, 64, grid["gap"], lambda v: grid.__setitem__("gap", int(v))))
         self.section_widgets.append(Slider(x, y + 288, w, "grid margin", 0, 96, grid["margin"], lambda v: grid.__setitem__("margin", int(v))))
+
+    def _section_audio(self, surf, x, y, w):
+        audio = self.data.setdefault("audio", {"mode": "mic", "path": "", "loop": False, "device": None})
+        modes = ["mic", "file"]
+        self.section_widgets.append(Dropdown(x, y + 20, w, "audio source", modes,
+                                             modes.index(audio.get("mode", "mic")),
+                                             lambda v: audio.__setitem__("mode", v)))
+        self.section_widgets.append(TextInput(x, y + 74, w, "audio file path", audio.get("path", ""),
+                                              lambda v: audio.__setitem__("path", v)))
+        self.section_widgets.append(Toggle(x, y + 128, w, "loop file", bool(audio.get("loop", False)),
+                                           lambda v: audio.__setitem__("loop", v)))
 
     def _section_theme(self, surf, x, y, w):
         self.section_widgets.append(Dropdown(x, y + 20, w, "theme", list(THEMES.keys()),
@@ -317,7 +330,8 @@ class GuiApp:
             pv.blit(layer, (rect[0], rect[1]))
         self.screen.blit(pv, (area.x + 8, area.y + 8))
         f = pygame.font.Font(None, 18)
-        src = f"audio: {self.args.input}" + (f" ({os.path.basename(self.args.audio)})" if self.args.audio else "")
+        audio = self.data.get("audio", {})
+        src = f"audio: {audio.get('mode', 'mic')}" + (f" ({os.path.basename(audio.get('path', ''))})" if audio.get("path") else "")
         self.screen.blit(f.render(src, True, colors["muted"]), (area.x + 4, area.bottom + 12))
 
 
@@ -331,18 +345,16 @@ def run_gui(args):
     run_requested = app.run()
     if not run_requested:
         return
-    from ..audio_engine import AudioEngine
+    from ..audio_engine import engine_from_config
     from ..renderer import Renderer
     config = Config.load(app.config_path)
+    path = config.data.get("audio", {}).get("path") or None
     title = args.title
-    if title is None and args.audio:
-        title = os.path.splitext(os.path.basename(args.audio))[0]
+    if title is None and path:
+        title = os.path.splitext(os.path.basename(path))[0]
     if title is None:
         title = "live input"
-    if args.input == "file" and not args.audio:
-        print("No --audio given; starting with microphone input.")
-        args.input = "mic"
-    engine = AudioEngine(mode=args.input, path=args.audio, device=args.device, loop=args.loop)
+    engine = engine_from_config(config)
     engine.start()
     try:
         Renderer(config, engine, title_text=title, config_path=app.config_path).run()

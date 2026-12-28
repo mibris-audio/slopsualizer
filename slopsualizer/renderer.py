@@ -45,6 +45,9 @@ class Renderer:
         self.popup_close_rect = None
         self.hud_buttons = []
         self.gear_hover = 0.0
+        self.audio_status = ""
+        self.browse_open = False
+        self.browse_folder = "."
 
     def rebuild_modules(self):
         grid = dict(self.config.grid)
@@ -132,6 +135,61 @@ class Renderer:
     def close_popup(self):
         self.popup = None
 
+    def set_audio_mode(self, mode):
+        self.config.data.setdefault("audio", {})["mode"] = mode
+        self._apply_audio()
+
+    def set_audio_path(self, path):
+        self.config.data.setdefault("audio", {})["path"] = path
+        if path:
+            self.config.data["audio"]["mode"] = "file"
+        self._apply_audio()
+
+    def set_audio_loop(self, value):
+        self.config.data.setdefault("audio", {})["loop"] = value
+        self._apply_audio()
+
+    def set_audio_device(self, label):
+        audio = self.config.data.setdefault("audio", {})
+        if label == "default" or not label.startswith("["):
+            audio["device"] = None
+        else:
+            audio["device"] = int(label[1:label.index("]")])
+        self._apply_audio()
+
+    def select_audio_file(self, name):
+        self.set_audio_path(os.path.join(self.browse_folder, name))
+
+    def audio_files(self):
+        exts = (".mp3", ".wav", ".flac", ".ogg", ".m4a")
+        try:
+            return sorted(f for f in os.listdir(self.browse_folder) if f.lower().endswith(exts))
+        except OSError:
+            return []
+
+    def audio_devices(self):
+        try:
+            from .audio_engine import list_devices
+            return [f"[{i}] {d['name']}" for i, d in enumerate(list_devices())]
+        except Exception:
+            return ["default"]
+
+    def _apply_audio(self):
+        from .audio_engine import AudioEngine
+        audio = self.config.data.setdefault("audio", {})
+        mode = audio.get("mode", "mic")
+        path = audio.get("path") or None
+        if mode == "file" and not path:
+            mode = "mic"
+        try:
+            self.engine.stop()
+            self.engine = AudioEngine(mode=mode, path=path,
+                                      device=audio.get("device"), loop=audio.get("loop", False))
+            self.engine.start()
+            self.audio_status = f"audio: {mode}" + (f" ({os.path.basename(path)})" if path else "")
+        except Exception as exc:
+            self.audio_status = f"audio error: {exc}"
+
     def remove_module(self, spec):
         if spec in self.config.modules:
             self.config.modules.remove(spec)
@@ -159,6 +217,7 @@ class Renderer:
         start_ticks = pygame.time.get_ticks()
         while running:
             dt = self.clock.tick(self.config.window.get("fps", 60)) / 1000.0
+            ctx.engine = self.engine
             self.mouse = pygame.mouse.get_pos()
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
@@ -336,7 +395,7 @@ class Renderer:
         overlay = pygame.Surface((w, h), pygame.SRCALPHA)
         overlay.fill((0, 0, 0, 140))
         self.screen.blit(overlay, (0, 0))
-        pw, ph = 480, 560
+        pw, ph = 620, 660
         px, py = (w - pw) // 2, (h - ph) // 2
         colors = {
             "bg": (24, 24, 32), "panel": (24, 24, 32), "panel2": (38, 38, 50),
