@@ -89,10 +89,11 @@ def main():
         app.draw(pygame.mouse.get_pos(), 1 / 60)
         app.all_widgets = app.sidebar_widgets + app.section_widgets + app.bottom_widgets
     app._switch("Modules")
+    n0 = len(app.data["modules"])
     app._add_module()
-    assert len(app.data["modules"]) == 4
+    assert len(app.data["modules"]) == n0 + 1
     app._remove_module()
-    assert len(app.data["modules"]) == 3
+    assert len(app.data["modules"]) == n0
     app.save()
     assert os.path.exists(app.config_path)
     with open(app.config_path) as fh:

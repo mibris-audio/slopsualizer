@@ -18,27 +18,111 @@ DEFAULT_CONFIG = {
     "fonts_dir": "assets/fonts",
     "grid": {"cols": 16, "rows": 9, "gap": 4, "margin": 48},
     "modules": [
-        {
-            "type": "oscilloscope",
-            "cell": {"col": 0, "row": 0, "col_span": 8, "row_span": 9},
-            "color": "accent",
-            "line_width": 3,
+    {
+        "type": "echo_text",
+        "cell": {
+            "col": 5,
+            "row": 3,
+            "col_span": 6,
+            "row_span": 3
         },
-        {
-            "type": "input",
-            "cell": {"col": 8, "row": 0, "col_span": 8, "row_span": 4},
-            "color": "text",
-            "font_size": 64,
-            "align": "center",
+        "text": "Slopsualizer",
+        "color": "text",
+        "color2": "accent",
+        "font_size": 72,
+        "echoes": 5,
+        "bold": True,
+        "italic": False
+    },
+    {
+        "type": "oscilloscope",
+        "cell": {
+            "col": 0,
+            "row": 0,
+            "col_span": 5,
+            "row_span": 5
         },
-        {
-            "type": "spectrogram",
-            "cell": {"col": 8, "row": 4, "col_span": 8, "row_span": 5},
-            "color": "accent2",
-            "color2": "accent",
-            "bins": 64,
+        "color": "accent",
+        "line_width": 3
+    },
+    {
+        "type": "bars",
+        "cell": {
+            "col": 0,
+            "row": 5,
+            "col_span": 5,
+            "row_span": 4
         },
-    ],
+        "color": "accent2",
+        "color2": "accent",
+        "bars": 24,
+        "shape": "theme"
+    },
+    {
+        "type": "spectrum_dots",
+        "cell": {
+            "col": 5,
+            "row": 0,
+            "col_span": 6,
+            "row_span": 3
+        },
+        "color": "accent2",
+        "dots": 24,
+        "dot_size": 10,
+        "shape": "theme"
+    },
+    {
+        "type": "vu",
+        "cell": {
+            "col": 5,
+            "row": 6,
+            "col_span": 6,
+            "row_span": 3
+        },
+        "color": "accent",
+        "color2": "accent2",
+        "shape": "theme"
+    },
+    {
+        "type": "spectrogram",
+        "cell": {
+            "col": 11,
+            "row": 0,
+            "col_span": 5,
+            "row_span": 5
+        },
+        "color": "accent2",
+        "color2": "accent",
+        "bins": 48
+    },
+    {
+        "type": "bpm",
+        "cell": {
+            "col": 11,
+            "row": 5,
+            "col_span": 2,
+            "row_span": 4
+        },
+        "color": "text",
+        "font_size": 40,
+        "bold": True,
+        "italic": False
+    },
+    {
+        "type": "pulse",
+        "cell": {
+            "col": 13,
+            "row": 5,
+            "col_span": 3,
+            "row_span": 4
+        },
+        "color": "accent2",
+        "size": 0.35,
+        "amount": 0.6,
+        "decay": 4.0,
+        "shape": "theme"
+    }
+],
 }
 
 

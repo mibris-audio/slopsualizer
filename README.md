@@ -2,6 +2,10 @@
 
 A minimalist, customizable live music visualizer for music videos, written in Python (pygame-ce + numpy). It renders visualization modules into a configurable grid inside a borderless window — no HUD — so the output can be screen-recorded directly. Everything runs fully offline.
 
+![Default preset](docs/demo/default_preset.png)
+
+The default preset: a centered **Slopsualizer** echo text surrounded by a waveform scope, EQ bars, spectrum markers, VU meter, spectrogram, BPM display and a beat pulse.
+
 ## Quick start (no terminal needed)
 
 1. Install Python 3.10+ from [python.org](https://www.python.org/downloads/) (on Windows, tick **"Add Python to PATH"** during install).
