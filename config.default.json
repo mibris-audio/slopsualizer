@@ -1,30 +1,56 @@
 {
-  "window": { "width": 1600, "height": 900, "fps": 60 },
+  "window": {
+    "width": 1600,
+    "height": 900,
+    "fps": 60
+  },
   "theme": "neon-dark",
   "theme_overrides": {},
   "background_image": "",
   "fonts_dir": "assets/fonts",
-  "grid": { "cols": 2, "rows": 2, "gap": 16, "margin": 24 },
+  "grid": {
+    "cols": 2,
+    "rows": 2,
+    "gap": 16,
+    "margin": 48
+  },
   "modules": [
     {
       "type": "oscilloscope",
-      "cell": { "col": 0, "row": 0, "col_span": 1, "row_span": 2 },
+      "cell": {
+        "col": 0,
+        "row": 0,
+        "col_span": 1,
+        "row_span": 2
+      },
       "color": "accent",
       "line_width": 3
     },
     {
       "type": "title",
-      "cell": { "col": 1, "row": 0, "col_span": 1, "row_span": 1 },
+      "cell": {
+        "col": 1,
+        "row": 0,
+        "col_span": 1,
+        "row_span": 1
+      },
       "color": "text",
       "font_size": 64,
       "align": "center"
     },
     {
       "type": "spectrogram",
-      "cell": { "col": 1, "row": 1, "col_span": 1, "row_span": 1 },
+      "cell": {
+        "col": 1,
+        "row": 1,
+        "col_span": 1,
+        "row_span": 1
+      },
       "color": "accent2",
       "color2": "accent",
       "bins": 64
     }
-  ]
+  ],
+  "window_mode": "borderless",
+  "sensitivity": 4.0
 }

@@ -43,6 +43,11 @@ def settings_widgets(renderer, x, y, w):
     widgets.append(Dropdown(x, ly + 44, col_w, "audio device", devs,
                             devs.index(label) if label in devs else 0, renderer.set_audio_device))
     widgets.append(Label(x, ly + 92, col_w, renderer.audio_status or " ", size=15, color_key="accent"))
+    widgets.append(Slider(x, ly + 128, col_w, "sensitivity", 0.5, 20.0,
+                          float(data.get("sensitivity", 4.0)), renderer.set_sensitivity, fmt="{:.1f}"))
+    modes = ["borderless", "fullscreen", "windowed"]
+    widgets.append(Dropdown(x, ly + 182, col_w, "window mode", modes,
+                            modes.index(data.get("window_mode", "borderless")), renderer.apply_window_mode))
 
     theme_names = list(THEMES.keys())
     widgets.append(Dropdown(rx, y + 24, col_w, "theme", theme_names,
@@ -66,7 +71,12 @@ def settings_widgets(renderer, x, y, w):
         current = ov.get(key, getattr(theme, key))
         widgets.append(ColorInput(rx, y + 294 + i * 54, col_w, f"theme: {key}", current,
                                   lambda v, k=key: ov.__setitem__(k, v)))
-    by = y + 294 + 5 * 54 + 8
+    grid = data.setdefault("grid", {"cols": 2, "rows": 2, "gap": 16, "margin": 48})
+    widgets.append(Slider(rx, y + 294 + 5 * 54, col_w, "grid columns", 1, 6, grid["cols"],
+                          lambda v: renderer.set_grid("cols", v)))
+    widgets.append(Slider(rx, y + 294 + 5 * 54 + 48, col_w, "grid rows", 1, 6, grid["rows"],
+                          lambda v: renderer.set_grid("rows", v)))
+    by = y + 294 + 5 * 54 + 96 + 8
     widgets.append(Button(rx, by, (col_w - 8) // 2, 34, "Save config", renderer.save_config, accent=True))
     widgets.append(Button(rx + (col_w + 8) // 2, by, (col_w - 8) // 2, 34, "Close",
                           lambda: renderer.close_popup()))
