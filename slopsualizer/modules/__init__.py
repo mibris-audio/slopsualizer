@@ -10,7 +10,7 @@ from .eq3d import EQ3DModule, SpectrumRing3DModule
 from .bpm import BpmModule
 from .label import LabelModule
 from .matrix import MatrixDotsModule
-from .matrix3d import DotEqModule
+from .react3d import React3DModule
 from .spin3d import Spin3DModule
 from .mirror import MirrorScopeModule
 from .orbit import OrbitModule
@@ -65,7 +65,7 @@ REGISTRY = {
     "marquee": MarqueeModule,
     "wave_text": WaveTextModule,
     "echo_text": EchoTextModule,
-    "dot_eq": DotEqModule,
+    "react3d": React3DModule,
     "spin3d": Spin3DModule,
     "image": ImageModule,
     "eq_3d": EQ3DModule,
@@ -109,7 +109,7 @@ LABELS = {
     "marquee": "Scrolling text",
     "wave_text": "Wave text",
     "echo_text": "Echo text",
-    "dot_eq": "Dot EQ",
+    "react3d": "Reactive 3D shape",
     "spin3d": "Spinning 3D shape",
     "image": "Image",
     "eq_3d": "3D EQ bars",
@@ -160,8 +160,8 @@ def default_spec(mtype):
                       "waves": 2.0, "bold": False, "italic": False},
         "echo_text": {"text": "text", "color": "text", "font_size": 40, "echoes": 4,
                       "bold": False, "italic": False},
-        "dot_eq": {"color": "accent", "color2": "accent2", "cols": 24, "rows": 12,
-                   "dot_size": 5, "shape": "theme"},
+        "react3d": {"color": "accent", "color2": "accent2", "shape3d": "sphere",
+                    "turns_per_beat": 0.5, "dot_size": 5, "react": 0.6},
         "spin3d": {"color": "accent", "color2": "accent2", "shape3d": "cube",
                    "turns_per_beat": 0.5, "line_width": 2, "dot_size": 4},
         "image": {"path": "", "fit": "cover", "panel_alpha": 255},
