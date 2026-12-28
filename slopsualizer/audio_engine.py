@@ -4,52 +4,83 @@ import numpy as np
 import soundfile as sf
 
 
+def _import_sounddevice():
+    try:
+        import sounddevice as sd
+        return sd
+    except OSError as exc:
+        raise RuntimeError(
+            "PortAudio library not found. Install it for your OS "
+            "(e.g. 'sudo apt-get install libportaudio2' on Debian/Ubuntu, "
+            "'brew install portaudio' on macOS) and restart."
+        ) from exc
+
+
+def list_devices():
+    sd = _import_sounddevice()
+    return sd.query_devices()
+
+
 class AudioEngine:
-    def __init__(self, mode="file", path=None, samplerate=None, blocksize=1024, channels=2):
+    def __init__(self, mode="file", path=None, samplerate=None, blocksize=1024,
+                 device=None, loop=False):
         self.mode = mode
         self.path = path
         self.blocksize = blocksize
+        self.device = device
+        self.loop = loop
         self.stream = None
         self.lock = threading.Lock()
         self.ring = None
         self.ring_pos = 0
         self.samplerate = samplerate or 44100
         self._file = None
-        self._file_sr = None
+        self._sd = None
         self.running = False
+        self.finished = False
 
     def start(self):
-        import sounddevice as sd
+        sd = _import_sounddevice()
         self._sd = sd
         if self.mode == "file":
-            self._file = sf.SoundFile(self.path)
-            self._file_sr = self._file.samplerate
-            self.samplerate = self._file_sr
+            self._open_file()
             self.ring = np.zeros(self.samplerate * 2, dtype=np.float32)
-            self.stream = self._sd.OutputStream(
+            self.stream = sd.OutputStream(
                 samplerate=self.samplerate,
                 channels=self._file.channels,
                 blocksize=self.blocksize,
+                device=self.device,
                 callback=self._playback_callback,
             )
         else:
-            info = self._sd.query_devices(kind="input")
+            if self.device is not None:
+                info = sd.query_devices(self.device, kind="input")
+            else:
+                info = sd.query_devices(kind="input")
             self.samplerate = int(info["default_samplerate"])
             self.ring = np.zeros(self.samplerate * 2, dtype=np.float32)
-            self.stream = self._sd.InputStream(
+            self.stream = sd.InputStream(
                 samplerate=self.samplerate,
                 channels=1,
                 blocksize=self.blocksize,
+                device=self.device,
                 callback=self._input_callback,
             )
         self.running = True
         self.stream.start()
 
+    def _open_file(self):
+        self._file = sf.SoundFile(self.path)
+        self.samplerate = self._file.samplerate
+
     def stop(self):
         self.running = False
         if self.stream is not None:
-            self.stream.stop()
-            self.stream.close()
+            try:
+                self.stream.stop()
+                self.stream.close()
+            except Exception:
+                pass
             self.stream = None
         if self._file is not None:
             self._file.close()
@@ -62,10 +93,13 @@ class AudioEngine:
             outdata[data.shape[0]:] = 0
         else:
             outdata[:] = data
-        mono = data.mean(axis=1)
-        self._push(mono)
+        self._push(data.mean(axis=1))
         if finished:
-            raise self._sd.CallbackStop()
+            if self.loop:
+                self._file.seek(0)
+            else:
+                self.finished = True
+                raise self._sd.CallbackStop()
 
     def _input_callback(self, indata, frames, time_info, status):
         self._push(indata[:, 0].copy())
