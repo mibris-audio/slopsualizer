@@ -1,6 +1,7 @@
 from .audio_extra import (AreaScopeModule, BassOrbModule, PeakBarsModule,
                           SpectrumAreaModule, WaterfallModule, WaveHistoryModule)
 from .bars import BarsModule
+from .cable import CableModule
 from .beat_extra import (BarProgressModule, BeatDotsModule, BeatFlashModule,
                          BounceModule, DoubleRingModule, MetronomeModule,
                          SpinCrossModule, StrobeModule)
@@ -64,6 +65,7 @@ REGISTRY = {
     "wave_text": WaveTextModule,
     "echo_text": EchoTextModule,
     "matrix_3d": Matrix3DModule,
+    "cable": CableModule,
     "eq_3d": EQ3DModule,
     "spectrum_ring": SpectrumRing3DModule,
 }
@@ -106,6 +108,7 @@ LABELS = {
     "wave_text": "Wave text",
     "echo_text": "Echo text",
     "matrix_3d": "3D dot matrix",
+    "cable": "BPM cable",
     "eq_3d": "3D EQ bars",
     "spectrum_ring": "3D spectrum ring",
 }
@@ -157,6 +160,8 @@ def default_spec(mtype):
         "matrix_3d": {"color": "accent", "color2": "accent2", "shape3d": "cube",
                       "cols": 24, "rows": 12, "dot_size": 5, "turns_per_beat": 0.5,
                       "tilt": 0.5, "shape": "theme"},
+        "cable": {"color": "accent", "color2": "accent2", "sag": 0.15, "line_width": 2,
+                  "shape": "theme", "anchor2": {"col": 1, "row": 0}},
         "eq_3d": {"color": "accent", "bars": 24, "depth": 0.04},
         "spectrum_ring": {"color": "accent", "color2": "accent2", "bars": 64, "inner": 0.22,
                           "outer": 0.47, "dot_size": 6, "turns_per_beat": 0.1, "shape": "theme"},

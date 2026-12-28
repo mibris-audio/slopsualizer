@@ -295,6 +295,15 @@ class Renderer:
         self.close_popup()
         self.rebuild_modules()
 
+    def cell_rect(self, col, row):
+        grid = self.config.grid
+        margin, gap = grid["margin"], grid["gap"]
+        w, h = self.screen.get_size()
+        cw = (w - 2 * margin - (grid["cols"] - 1) * gap) / grid["cols"]
+        ch = (h - 2 * margin - (grid["rows"] - 1) * gap) / grid["rows"]
+        return (int(margin + col * (cw + gap)), int(margin + row * (ch + gap)),
+                int(cw), int(ch))
+
     def cell_at(self, mx, my):
         grid = self.config.grid
         margin, gap = grid["margin"], grid["gap"]
@@ -311,6 +320,7 @@ class Renderer:
             config=self.config, engine=self.engine, title_text=self.title_text,
             get_font=self.get_font, resolve_color=self.resolve_color,
             runtime=self.runtime, hud_buttons=self.hud_buttons,
+            cell_rect=self.cell_rect,
         )
         running = True
         start_ticks = pygame.time.get_ticks()

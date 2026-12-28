@@ -10,7 +10,7 @@ NUMERIC_FIELDS = {
     "cols": (4, 48), "rows": (2, 24), "inner": (0.05, 0.45), "outer": (0.2, 0.49),
     "radius": (0.1, 0.45), "trail": (0.0, 1.0), "beats": (2, 8), "swing": (0.0, 1.0),
     "lift": (0.0, 1.0), "spread": (0.1, 0.5), "speed": (10.0, 300.0), "amplitude": (0.05, 0.5),
-    "waves": (1.0, 6.0), "echoes": (2, 8), "tilt": (0.0, 1.2), "depth": (0.01, 0.12),
+    "waves": (1.0, 6.0), "echoes": (2, 8), "tilt": (0.0, 1.2), "depth": (0.01, 0.12), "sag": (0.0, 0.5),
 }
 BOOL_FIELDS = {"bold", "italic", "enabled"}
 STR_FIELDS = {"align": ["center", "left", "right"],
@@ -56,7 +56,7 @@ def settings_widgets(renderer, x, y, w):
                             devs.index(label) if label in devs else 0, renderer.set_audio_device))
     widgets.append(Label(x, ly + 142, col_w, renderer.audio_status or " ", size=15, color_key="accent"))
     widgets.append(Slider(x, ly + 178, col_w, "sensitivity", 0.5, 20.0,
-                          float(data.get("sensitivity", 4.0)), renderer.set_sensitivity, fmt="{:.1f}"))
+                          float(data.get("sensitivity", 4.0)), renderer.set_sensitivity, fmt="{:.1f}", step=0.5))
     modes = ["borderless", "fullscreen", "windowed"]
     widgets.append(Dropdown(x, ly + 232, col_w, "window mode", modes,
                             modes.index(data.get("window_mode", "borderless")), renderer.apply_window_mode))
@@ -109,6 +109,13 @@ def module_widgets(renderer, x, y, w, spec):
     widgets = []
     for key, value in spec.items():
         if key in ("type", "cell", "panel_alpha"):
+            continue
+        if key == "anchor2":
+            grid = renderer.config.grid
+            widgets.append(Slider(x, y + 24 + len(widgets) * 54, w, "anchor2 col", 0, grid["cols"] - 1,
+                                  value["col"], lambda v: value.__setitem__("col", int(v))))
+            widgets.append(Slider(x, y + 24 + (len(widgets) + 1) * 54, w, "anchor2 row", 0, grid["rows"] - 1,
+                                  value["row"], lambda v: value.__setitem__("row", int(v))))
             continue
         cy = y + 24 + len(widgets) * 54
         if key in BOOL_FIELDS:

@@ -69,7 +69,8 @@ def main():
     r.runtime = RS(120)
     r.hud_buttons = []
     ctx = SimpleNamespace(config=cfg, engine=engine2, title_text="smoke", get_font=r.get_font,
-                          resolve_color=r.resolve_color, runtime=r.runtime, hud_buttons=r.hud_buttons)
+                          resolve_color=r.resolve_color, runtime=r.runtime, hud_buttons=r.hud_buttons,
+                          cell_rect=lambda c, ro: (0, 0, 100, 100))
     for _ in range(5):
         for module, rect in r.modules:
             module.update(1 / 60, engine2, ctx)
@@ -164,7 +165,8 @@ def main():
         rects = compute_rects(grid, 400, 300)
         ctx = SimpleNamespace(config=cfg, engine=eng, title_text="smoke",
                               get_font=r.get_font, resolve_color=r.resolve_color,
-                              runtime=r.runtime, hud_buttons=r.hud_buttons)
+                              runtime=r.runtime, hud_buttons=r.hud_buttons,
+                              cell_rect=lambda c, ro: (0, 0, 100, 100))
         layer = pygame.Surface((400, 300), pygame.SRCALPHA)
         mod.update(1 / 60, eng, ctx)
         mod.draw(layer, (0, 0, 400, 300), ctx)
@@ -261,7 +263,8 @@ def main():
     eng3 = engine_from_config(r.config)
     assert eng3.mode == "system", "desktop audio should be the default source"
     assert "input" in REG2 and "title" not in REG2
-    assert len(REG2) >= 30, f"expected many modules, got {len(REG2)}"
+    assert len(REG2) >= 40, f"expected many modules, got {len(REG2)}"
+    assert "cable" in REG2
     from slopsualizer.theme import SHAPE_THEMES, THEMES
     assert "hexagon" in SHAPE_THEMES and "triangle" in SHAPE_THEMES
     assert len(THEMES) >= 8

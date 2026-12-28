@@ -323,7 +323,7 @@ class GuiApp:
         resolver = lambda spec, key, fallback=None: cfg.resolve_color(
             (spec or {}).get(key) or (fallback or key))
         ctx = type("Ctx", (), {"config": cfg, "engine": self.engine, "title_text": "preview",
-                               "runtime": runtime, "hud_buttons": [],
+                               "runtime": runtime, "hud_buttons": [], "cell_rect": lambda c, r: (0, 0, 100, 100),
                                "resolve_color": staticmethod(resolver),
                                "get_font": staticmethod(lambda size, bold=False, italic=False: pygame.font.Font(None, max(10, size // 4)))})()
         while len(self._pv_cache) < len(rects):
