@@ -13,6 +13,7 @@ from .spectrogram import SpectrogramModule
 from .spin import SpinModule
 from .spectrum_dots import SpectrumDotsModule
 from .spectrum_line import SpectrumLineModule
+from .tapper import TapperModule
 from .title import TitleModule
 from .vu import VuModule
 from .wave_dots import WaveDotsModule
@@ -32,6 +33,7 @@ REGISTRY = {
     "matrix_dots": MatrixDotsModule,
     "vu": VuModule,
     "bpm": BpmModule,
+    "tapper": TapperModule,
     "blink": BlinkModule,
     "pulse": PulseModule,
     "spin": SpinModule,
@@ -54,6 +56,7 @@ LABELS = {
     "matrix_dots": "Dot matrix EQ",
     "vu": "VU meter",
     "bpm": "BPM display",
+    "tapper": "BPM tapper",
     "blink": "Beat blink",
     "pulse": "Beat pulse",
     "spin": "Beat spinner",
@@ -81,6 +84,7 @@ def default_spec(mtype):
         "matrix_dots": {"color": "accent2", "cols": 16, "rows": 8, "dot_size": 6, "shape": "theme"},
         "vu": {"color": "accent", "color2": "accent2", "shape": "theme"},
         "bpm": {"color": "text", "font_size": 48, "bold": False, "italic": False},
+        "tapper": {"color": "text", "font_size": 40, "bold": False, "italic": False},
         "blink": {"color": "accent", "size": 0.5, "duty": 0.2, "shape": "theme"},
         "pulse": {"color": "accent2", "size": 0.35, "amount": 0.6, "decay": 4.0, "shape": "theme"},
         "spin": {"color": "accent", "size": 0.5, "turns_per_beat": 1.0, "shape": "theme"},

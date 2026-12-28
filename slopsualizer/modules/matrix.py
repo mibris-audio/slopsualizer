@@ -4,6 +4,18 @@ from .base import Module
 
 
 class MatrixDotsModule(Module):
+    def __init__(self, spec):
+        super().__init__(spec)
+        self.col_max = None
+
+    def update(self, dt, engine, ctx):
+        cols = int(self.spec.get("cols", 16))
+        spectrum = engine.get_spectrum(cols)
+        if self.col_max is None or len(self.col_max) != cols:
+            self.col_max = [0.05] * cols
+        for c in range(cols):
+            self.col_max[c] = max(float(spectrum[c]), self.col_max[c] * (1.0 - dt * 0.7))
+
     def draw(self, surface, rect, ctx):
         self.draw_panel(surface, rect, ctx)
         x, y, w, h = rect
@@ -16,7 +28,8 @@ class MatrixDotsModule(Module):
         ch = (h - 2 * pad) / rows
         base = float(self.spec.get("dot_size", 6))
         for c in range(cols):
-            mag = float(spectrum[c])
+            mag = float(spectrum[c]) / max(0.05, self.col_max[c] if self.col_max else 1.0)
+            mag = min(1.0, mag)
             for r in range(rows):
                 level = (rows - r) / rows
                 on = level <= mag

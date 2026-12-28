@@ -115,7 +115,7 @@ Drop `.ttf`/`.otf` files into **`assets/fonts/`** (that path is editable in the 
 
 ## Modules
 
-Available module types (shelf names): **Waveform scope**, **Spectrogram history**, **Song title**, **Custom text** (BPM-bound effects: pulse / gradient / blink), **EQ bars**, **Spectrum curve**, **Spectrum markers** (invisible spectrum line with theme-shaped markers riding it), **Waveform markers**, **Mirrored scope**, **Radial EQ**, **Dot matrix EQ**, **VU meter**, **BPM display**, **Beat blink**, **Beat pulse**, **Beat spinner**, **Beat ring**, **Orbiting dot** — the beat-flavored ones (blink/pulse/spinner/ring/orbit/text effects) are driven by the BPM.
+Available module types (shelf names): **Waveform scope**, **Spectrogram history**, **Song title**, **Custom text** (BPM-bound effects: pulse / gradient / blink), **EQ bars**, **Spectrum curve**, **Spectrum markers** (invisible spectrum line with theme-shaped markers riding it), **Waveform markers**, **Mirrored scope**, **Radial EQ**, **Dot matrix EQ**, **VU meter**, **BPM display**, **BPM tapper** (hover it and click TAP in rhythm to set the BPM), **Beat blink**, **Beat pulse**, **Beat spinner**, **Beat ring**, **Orbiting dot** — the beat-flavored ones are driven by the BPM. The dot matrix normalizes each column against its own recent peak, so it stays lively even with quiet audio.
 
 Every module popup has a **panel alpha** slider (background box transparency). Shape modules (bars, dots, blink, pulse, spin, VU, orbit, matrix) have a **shape** dropdown — `theme` (default, follows the active theme), `squircle`, `circle`, or `sharp`.
 
@@ -123,7 +123,8 @@ Every module popup has a **panel alpha** slider (background box transparency). S
 
 The display stays completely clean (no HUD) until you hover:
 
-- **Bottom shelf** — hover the bottom edge to reveal the `+ modules` tab; click it to unfold a shelf with every module type (an `x` button on the shelf or the tab closes it again). Drag a module from the shelf onto a grid cell to place it there. Drag existing modules between cells to rearrange.
+- **Bottom shelf** — hover the bottom edge to reveal the `+ modules` tab; click it to unfold a scrollable shelf with every module type (mouse wheel scrolls it; an `x` button or the tab closes it). Drag a module from the shelf onto a grid cell to place it there. Drag existing modules between cells to rearrange.
+- **Pause/play** — hover the top-left corner for a pause button that freezes the beat clock for all BPM-bound modules (BPM display, tapper, beat blink/pulse/spinner/ring, orbit, text effects).
 - **Moving the window** — in borderless mode, drag the top strip of the window to move it; drag the bottom-right corner to resize it.
 - **Per-module edit** — hover a module to reveal a small button at its top-right; click it for that module's colors, options, bold/italic, remove.
 - **Resizing & moving** — hover a module's bottom-right corner for a triangle indicator (like the window-resize corner), then drag for a live size preview (ghost outline with the target `cols x rows`); drag the module body to move it. Moves that would overlap another module are **refused** — the module stays put and pulses red once ("refuse overlapping moves" toggle in settings; new modules dropped on an occupied cell go to the nearest free cell). Grid columns/rows are adjustable in the settings popup. The default window is 1920×1080 on a 16×9 grid, so grid cells (and the default modules) come out square; pick another resolution in the settings popup (1280×720 … 3840×2160). Dragging shows a live preview of the target cell, and dropped/moved modules settle with a small gravity-style animation.
