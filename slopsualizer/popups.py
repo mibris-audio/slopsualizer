@@ -11,7 +11,7 @@ NUMERIC_FIELDS = {
     "cols": (4, 48), "rows": (2, 24), "inner": (0.05, 0.45), "outer": (0.2, 0.49),
     "radius": (0.1, 0.45), "trail": (0.0, 1.0), "beats": (2, 8), "swing": (0.0, 1.0),
     "lift": (0.0, 1.0), "spread": (0.1, 0.5), "speed": (10.0, 300.0), "amplitude": (0.05, 0.5),
-    "waves": (1.0, 6.0), "echoes": (2, 8), "tilt": (0.0, 1.2),
+    "waves": (1.0, 6.0), "echoes": (2, 8), "tilt": (0.0, 1.2), "depth": (0.01, 0.12),
 }
 BOOL_FIELDS = {"bold", "italic", "enabled"}
 STR_FIELDS = {"align": ["center", "left", "right"],
@@ -45,24 +45,27 @@ def settings_widgets(renderer, x, y, w):
         ly = y + 216 + 6 * 34 + 8
     widgets.append(Toggle(x, ly, col_w, "loop file", bool(audio.get("loop", False)),
                           renderer.set_audio_loop))
+    widgets.append(Slider(x, ly + 40, col_w, "countdown before file (s)", 0, 10,
+                          int(audio.get("countdown", 0) or 0),
+                          lambda v: audio.__setitem__("countdown", int(v))))
     devs = renderer.audio_devices()
     current = audio.get("device")
     label = audio.get("device_name") or ("default" if current is None else next((d for d in devs if d.startswith(f"[{current}]")), "default"))
-    widgets.append(Toggle(x, ly + 290, col_w, "refuse overlapping moves", bool(data.get("auto_fit", True)),
+    widgets.append(Toggle(x, ly + 340, col_w, "refuse overlapping moves", bool(data.get("auto_fit", True)),
                           renderer.set_auto_fit))
-    widgets.append(Dropdown(x, ly + 44, col_w, "audio device", devs,
+    widgets.append(Dropdown(x, ly + 94, col_w, "audio device", devs,
                             devs.index(label) if label in devs else 0, renderer.set_audio_device))
-    widgets.append(Label(x, ly + 92, col_w, renderer.audio_status or " ", size=15, color_key="accent"))
-    widgets.append(Slider(x, ly + 128, col_w, "sensitivity", 0.5, 20.0,
+    widgets.append(Label(x, ly + 142, col_w, renderer.audio_status or " ", size=15, color_key="accent"))
+    widgets.append(Slider(x, ly + 178, col_w, "sensitivity", 0.5, 20.0,
                           float(data.get("sensitivity", 4.0)), renderer.set_sensitivity, fmt="{:.1f}"))
     modes = ["borderless", "fullscreen", "windowed"]
-    widgets.append(Dropdown(x, ly + 182, col_w, "window mode", modes,
+    widgets.append(Dropdown(x, ly + 232, col_w, "window mode", modes,
                             modes.index(data.get("window_mode", "borderless")), renderer.apply_window_mode))
     resolutions = ["1280x720", "1600x900", "1920x1080", "2560x1440", "3840x2160"]
     current_res = f"{data['window']['width']}x{data['window']['height']}"
     if current_res not in resolutions:
         resolutions.append(current_res)
-    widgets.append(Dropdown(x, ly + 236, col_w, "resolution", resolutions,
+    widgets.append(Dropdown(x, ly + 286, col_w, "resolution", resolutions,
                             resolutions.index(current_res), renderer.set_resolution))
 
     theme_names = list(THEMES.keys())

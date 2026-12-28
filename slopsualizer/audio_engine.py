@@ -80,6 +80,18 @@ class AudioEngine:
         self._wave_cache = None
         self._recorder = None
         self._loop_thread = None
+        self.paused = False
+
+    def set_paused(self, paused):
+        self.paused = paused
+        if self.stream is not None:
+            try:
+                if paused:
+                    self.stream.stop()
+                else:
+                    self.stream.start()
+            except Exception:
+                pass
 
     def start(self):
         sd = _import_sounddevice()
@@ -163,8 +175,12 @@ class AudioEngine:
         self._loop_thread.start()
 
     def _loopback_loop(self):
+        import time as _time
         block = max(self.blocksize, 4096)
         while self.running:
+            if self.paused:
+                _time.sleep(0.05)
+                continue
             try:
                 data = self._recorder.record(numframes=block)
             except Exception:

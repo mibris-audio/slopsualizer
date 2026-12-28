@@ -221,6 +221,9 @@ class GuiApp:
                                               lambda v: audio.__setitem__("path", v)))
         self.section_widgets.append(Toggle(x, y + 128, w, "loop file", bool(audio.get("loop", False)),
                                            lambda v: audio.__setitem__("loop", v)))
+        self.section_widgets.append(Slider(x, y + 176, w, "countdown before file (s)", 0, 10,
+                                           int(audio.get("countdown", 0) or 0),
+                                           lambda v: audio.__setitem__("countdown", int(v))))
 
     def _section_theme(self, surf, x, y, w):
         from ..theme import SHAPE_THEMES
@@ -362,7 +365,6 @@ def run_gui(args):
     if title is None:
         title = "live input"
     engine = engine_from_config(config)
-    engine.start()
     try:
         Renderer(config, engine, title_text=title, config_path=app.config_path).run()
     finally:
