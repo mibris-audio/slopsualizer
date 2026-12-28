@@ -163,9 +163,10 @@ class AudioEngine:
         self._loop_thread.start()
 
     def _loopback_loop(self):
+        block = max(self.blocksize, 4096)
         while self.running:
             try:
-                data = self._recorder.record(numframes=self.blocksize)
+                data = self._recorder.record(numframes=block)
             except Exception:
                 break
             self._push(np.asarray(data, dtype=np.float32).mean(axis=1))

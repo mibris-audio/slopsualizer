@@ -95,6 +95,8 @@ That's all — the audio source is no longer a command-line option. Pick it in t
 
 If no loopback device is available, the program prints instructions and falls back to the microphone.
 
+**Troubleshooting:** on Windows you may see `SoundcardRuntimeWarning: data discontinuity in recording` in the terminal. It is harmless (a dropped audio block) and does not affect the visuals; reading in larger chunks (done by default) makes it rare. If it persists, it usually means the machine is under heavy load — close other audio apps.
+
 ## Config GUI
 
 `python -m slopsualizer --configure` opens an editor window with a live animated preview of your layout. Edit the window/grid, theme and corner style, all theme colors, background image, fonts, and each module (position, colors, options, enable/disable, add/remove). `Save` writes the JSON config, `Run` saves and launches the visualizer immediately with the audio arguments you passed on the command line.
