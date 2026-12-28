@@ -403,15 +403,6 @@ class Renderer:
             if rect.collidepoint(pos):
                 cb()
                 return True
-        for br, spec, axis, delta in self.resize_buttons:
-            if br.collidepoint(pos):
-                grid = self.config.grid
-                if axis == "col_span":
-                    spec["cell"]["col_span"] = max(1, min(grid["cols"] - spec["cell"]["col"], spec["cell"].get("col_span", 1) + delta))
-                else:
-                    spec["cell"]["row_span"] = max(1, min(grid["rows"] - spec["cell"]["row"], spec["cell"].get("row_span", 1) + delta))
-                self.rebuild_modules()
-                return True
         gear = pygame.Rect(self.screen.get_width() - 96, 8, 36, 36)
         quit_r = pygame.Rect(self.screen.get_width() - 52, 8, 36, 36)
         if quit_r.collidepoint(pos):
@@ -510,7 +501,7 @@ class Renderer:
                 self.settle[drag["index"]] = self._now()
 
     def _shelf_metrics(self):
-        w, _ = self.screen.get_size()
+        w, h = self.screen.get_size()
         f = self.ui_font(15)
         items = []
         x, y = 16, 46
@@ -524,7 +515,7 @@ class Renderer:
                 y += row_h
             items.append((mtype, pygame.Rect(x, y, bw, 48)))
             x += bw + 10
-        shelf_h = min(170, y - 46 + 48 + 14)
+        shelf_h = min(h - 120, y - 46 + 48 + 14)
         return items, shelf_h
 
     def _shelf_abs_items(self):
@@ -598,18 +589,12 @@ class Renderer:
                                 [(w - 4, h - 20), (w - 4, h - 4), (w - 20, h - 4)])
         if self.hover_index is not None and self.popup is None:
             rect = self.rects[self.hover_index]
-            spec = self.module_specs[self.hover_index]
-            grid = self.config.grid
             self.resize_buttons = []
-            arrows = [("<", "col_span", -1), (">", "col_span", 1), ("^", "row_span", -1), ("v", "row_span", 1)]
-            ax = rect[0] + rect[2] - 8 - 22 * 4
-            for i, (sym, axis, delta) in enumerate(arrows):
-                br = pygame.Rect(ax + i * 22, rect[1] + rect[3] - 28, 20, 20)
-                pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"), br, border_radius=5)
-                f1 = self.ui_font(14)
-                t = f1.render(sym, True, self.resolve_color(None, "background", "#000000"))
-                self.screen.blit(t, (br.centerx - t.get_width() // 2, br.centery - t.get_height() // 2))
-                self.resize_buttons.append((br, spec, axis, delta))
+            if self._resize_zone(rect, self.mouse):
+                pygame.draw.polygon(self.screen, self.resolve_color(None, "accent", "accent"),
+                                    [(rect[0] + rect[2] - 4, rect[1] + rect[3] - 18),
+                                     (rect[0] + rect[2] - 4, rect[1] + rect[3] - 4),
+                                     (rect[0] + rect[2] - 18, rect[1] + rect[3] - 4)])
             edit = pygame.Rect(rect[0] + rect[2] - 30, rect[1] + 8, 24, 24)
             pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"), edit, border_radius=6)
             f = self.ui_font(16)
