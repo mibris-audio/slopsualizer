@@ -46,6 +46,7 @@ class Renderer:
         self.popup_close_rect = None
         self.hud_buttons = []
         self.gear_hover = 0.0
+        self.quit_hover = 0.0
         self.audio_status = ""
         self.browse_open = False
         self.browse_folder = "."
@@ -250,8 +251,22 @@ class Renderer:
                         else:
                             running = False
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                    if not self._click(event.pos):
-                        self._module_press(event.pos)
+                    clicked = self._click(event.pos)
+                    if clicked == "quit":
+                        running = False
+                    elif not clicked:
+                        if self._corner_resize_zone(event.pos):
+                            self.drag = {"kind": "winresize"}
+                        else:
+                            self._module_press(event.pos)
+                elif event.type == pygame.MOUSEMOTION:
+                    if self.drag and self.drag.get("kind") == "winresize":
+                        nw = max(640, event.pos[0])
+                        nh = max(360, event.pos[1])
+                        if abs(nw - self.config.window["width"]) > 3 or abs(nh - self.config.window["height"]) > 3:
+                            self.config.window["width"], self.config.window["height"] = nw, nh
+                            self.config.data["window"]["width"], self.config.data["window"]["height"] = nw, nh
+                            self.apply_window_mode(self.config.data.get("window_mode", "borderless"))
                 elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
                     self._drop(event.pos)
                 elif event.type == pygame.VIDEORESIZE:
@@ -310,8 +325,10 @@ class Renderer:
                 cb()
                 return True
         gear = pygame.Rect(self.screen.get_width() - 52, 8, 36, 36)
-        near_gear = gear.inflate(40, 40).collidepoint(pos)
-        if near_gear and gear.collidepoint(pos):
+        quit_r = pygame.Rect(self.screen.get_width() - 96, 8, 36, 36)
+        if quit_r.collidepoint(pos):
+            return "quit"
+        if gear.collidepoint(pos):
             self.popup = {"kind": "settings"}
             return True
         if self._shelf_tab_rect().collidepoint(pos):
@@ -325,6 +342,12 @@ class Renderer:
                     return True
             return True
         return False
+
+    def _corner_resize_zone(self, pos):
+        if self.config.data.get("window_mode", "borderless") != "borderless":
+            return False
+        w, h = self.screen.get_size()
+        return pos[0] >= w - 24 and pos[1] >= h - 24
 
     def _resize_zone(self, rect, pos):
         return (abs(pos[0] - (rect[0] + rect[2])) <= 16
@@ -347,6 +370,8 @@ class Renderer:
         if self.drag is None:
             return
         drag, self.drag = self.drag, None
+        if drag["kind"] == "winresize":
+            return
         w, h = self.screen.get_size()
         if 0 <= pos[0] <= w and 0 <= pos[1] <= h - 90 or drag["kind"] == "move":
             col, row = self.cell_at(*pos)
@@ -400,10 +425,12 @@ class Renderer:
                 t = f.render(label, True, self.resolve_color(None, "text", "text"))
                 self.screen.blit(t, (ir.centerx - t.get_width() // 2, ir.centery - t.get_height() // 2))
         gear = pygame.Rect(w - 52, 8, 36, 36)
+        quit_r = pygame.Rect(w - 96, 8, 36, 36)
         self.gear_hover += ((1.0 if gear.inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.gear_hover) * 0.25
+        self.quit_hover += ((1.0 if quit_r.inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.quit_hover) * 0.25
+        col = self.resolve_color(None, "text", "text")
         if self.gear_hover > 0.05:
             a = int(255 * min(1.0, self.gear_hover * 1.6))
-            col = self.resolve_color(None, "text", "text")
             surf = pygame.Surface((36, 36), pygame.SRCALPHA)
             pygame.draw.circle(surf, (*col, a), (18, 18), 10, width=3)
             for k in range(8):
@@ -412,6 +439,16 @@ class Renderer:
                                  (18 + 10 * math.cos(ang), 18 + 10 * math.sin(ang)),
                                  (18 + 14 * math.cos(ang), 18 + 14 * math.sin(ang)), 3)
             self.screen.blit(surf, gear.topleft)
+        if self.quit_hover > 0.05:
+            a = int(255 * min(1.0, self.quit_hover * 1.6))
+            surf = pygame.Surface((36, 36), pygame.SRCALPHA)
+            pygame.draw.rect(surf, (*col, a), (4, 4, 28, 28), width=3, border_radius=8)
+            pygame.draw.line(surf, (*col, a), (12, 12), (24, 24), 3)
+            pygame.draw.line(surf, (*col, a), (24, 12), (12, 24), 3)
+            self.screen.blit(surf, quit_r.topleft)
+        if self._corner_resize_zone(self.mouse):
+            pygame.draw.polygon(self.screen, self.resolve_color(None, "accent", "accent"),
+                                [(w - 4, h - 20), (w - 4, h - 4), (w - 20, h - 4)])
         if self.hover_index is not None and self.popup is None:
             rect = self.rects[self.hover_index]
             if self._resize_zone(rect, self.mouse):
@@ -455,9 +492,15 @@ class Renderer:
         self.screen.blit(t, (close.centerx - t.get_width() // 2, close.centery - t.get_height() // 2))
         self.popup_close_rect = close
         if self.popup["kind"] == "settings":
-            self.popup_widgets = settings_widgets(self, px + 20, py + 50, pw - 40)
+            new_widgets = settings_widgets(self, px + 20, py + 50, pw - 40)
         else:
-            self.popup_widgets = module_widgets(self, px + 20, py + 50, pw - 40, self.popup["spec"])
+            new_widgets = module_widgets(self, px + 20, py + 50, pw - 40, self.popup["spec"])
+        for old, new in zip(self.popup_widgets, new_widgets):
+            if type(old) is type(new):
+                for attr in ("open", "dragging", "focused", "value", "index"):
+                    if hasattr(old, attr) and hasattr(new, attr):
+                        setattr(new, attr, getattr(old, attr))
+        self.popup_widgets = new_widgets
         for widget in self.popup_widgets:
             widget.update(1 / 60, self.mouse)
             widget.draw(self.screen, None, colors)
