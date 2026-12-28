@@ -89,7 +89,7 @@ That's all — the audio source is no longer a command-line option. Pick it in t
 
 `system` is the default source and captures what your computer plays:
 
-- **Windows:** automatic via WASAPI loopback — no extra software needed.
+- **Windows:** automatic via the `soundcard` package's WASAPI loopback support (installed with `requirements.txt`) — no extra software needed.
 - **macOS:** install [BlackHole](https://existential.audio/blackhole/) (free) once, then pick it in the device dropdown.
 - **Linux:** use the PulseAudio/PipeWire monitor source (e.g. the "Monitor of …" input) as the device.
 

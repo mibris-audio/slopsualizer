@@ -2,3 +2,4 @@ numpy
 pygame-ce
 sounddevice
 soundfile
+soundcard

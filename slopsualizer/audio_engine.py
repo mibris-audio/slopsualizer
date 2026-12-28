@@ -33,7 +33,9 @@ def find_loopback_device(sd):
 
 def loopback_guidance():
     if sys.platform.startswith("win"):
-        return "WASAPI loopback should work automatically on Windows."
+        return ("Desktop audio on Windows needs the 'soundcard' package "
+                "(pip install soundcard). If it is installed but no loopback device is "
+                "found, install a virtual cable such as VB-Cable and select it as the device.")
     if sys.platform == "darwin":
         return ("No loopback device found. Install BlackHole (free, "
                 "https://existential.audio/blackhole/) and select it as the audio device.")
@@ -74,6 +76,8 @@ class AudioEngine:
         self.sensitivity = 4.0
         self._spec_cache = None
         self._wave_cache = None
+        self._recorder = None
+        self._loop_thread = None
 
     def start(self):
         sd = _import_sounddevice()
@@ -89,19 +93,15 @@ class AudioEngine:
                 callback=self._playback_callback,
             )
         elif self.mode == "system":
-            extra = None
-            device = self.device
             if sys.platform.startswith("win"):
-                extra = sd.WasapiSettings(loopback=True)
-                if device is None:
-                    device = sd.default.device[1]
-                info = sd.query_devices(device, kind="input")
-            else:
-                if device is None:
-                    device = find_loopback_device(sd)
-                if device is None:
-                    raise RuntimeError(loopback_guidance())
-                info = sd.query_devices(device, kind="input")
+                self._start_system_windows()
+                return
+            device = self.device
+            if device is None:
+                device = find_loopback_device(sd)
+            if device is None:
+                raise RuntimeError(loopback_guidance())
+            info = sd.query_devices(device, kind="input")
             self.samplerate = int(info["default_samplerate"])
             channels = max(1, min(2, int(info["max_input_channels"])))
             self.ring = np.zeros(self.samplerate * 2, dtype=np.float32)
@@ -111,7 +111,6 @@ class AudioEngine:
                 blocksize=self.blocksize,
                 device=device,
                 callback=self._input_callback,
-                extra_settings=extra,
             )
         else:
             if self.device is not None:
@@ -130,6 +129,31 @@ class AudioEngine:
         self.running = True
         self.stream.start()
 
+    def _start_system_windows(self):
+        try:
+            import soundcard as sc
+        except ImportError:
+            raise RuntimeError(loopback_guidance())
+        mics = list(sc.all_microphones(include_loopback=True))
+        mic = next((m for m in mics if "loopback" in m.name.lower()), None) or (mics[0] if mics else None)
+        if mic is None:
+            raise RuntimeError(loopback_guidance())
+        self.samplerate = int(getattr(mic, "samplerate", 48000) or 48000)
+        self.ring = np.zeros(self.samplerate * 2, dtype=np.float32)
+        self._recorder = mic.recorder(samplerate=self.samplerate, channels=2)
+        self._recorder.__enter__()
+        self.running = True
+        self._loop_thread = threading.Thread(target=self._loopback_loop, daemon=True)
+        self._loop_thread.start()
+
+    def _loopback_loop(self):
+        while self.running:
+            try:
+                data = self._recorder.record(numframes=self.blocksize)
+            except Exception:
+                break
+            self._push(np.asarray(data, dtype=np.float32).mean(axis=1))
+
     def _open_file(self):
         self._file = sf.SoundFile(self.path)
         self.samplerate = self._file.samplerate
@@ -143,6 +167,12 @@ class AudioEngine:
             except Exception:
                 pass
             self.stream = None
+        if getattr(self, "_recorder", None) is not None:
+            try:
+                self._recorder.__exit__(None, None, None)
+            except Exception:
+                pass
+            self._recorder = None
         if self._file is not None:
             self._file.close()
             self._file = None
