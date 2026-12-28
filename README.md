@@ -71,10 +71,6 @@ Copy `config.default.json` to `config.json` and edit:
 - `background_image`, `fonts_dir`, `overrides` (`main`, `all_modules`).
 - `modules`: list of `{ "type", "cell": {col, row, col_span, row_span}, ...options }`.
 
-## Demo renders
-
-Headless example renders of the 3D dot matrix modes (wave / pulse / spectrum at two beat phases) are in [`docs/demo/`](docs/demo/).
-
 ## Troubleshooting
 
 - `SoundcardRuntimeWarning: data discontinuity in recording` (Windows): harmless dropped audio block; rare, usually means heavy system load.
