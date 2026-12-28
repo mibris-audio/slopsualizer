@@ -48,6 +48,12 @@ def settings_widgets(renderer, x, y, w):
     modes = ["borderless", "fullscreen", "windowed"]
     widgets.append(Dropdown(x, ly + 182, col_w, "window mode", modes,
                             modes.index(data.get("window_mode", "borderless")), renderer.apply_window_mode))
+    resolutions = ["1280x720", "1600x900", "1920x1080", "2560x1440", "3840x2160"]
+    current_res = f"{data['window']['width']}x{data['window']['height']}"
+    if current_res not in resolutions:
+        resolutions.append(current_res)
+    widgets.append(Dropdown(x, ly + 236, col_w, "resolution", resolutions,
+                            resolutions.index(current_res), renderer.set_resolution))
 
     theme_names = list(THEMES.keys())
     widgets.append(Dropdown(rx, y + 24, col_w, "theme", theme_names,
@@ -72,9 +78,9 @@ def settings_widgets(renderer, x, y, w):
         widgets.append(ColorInput(rx, y + 294 + i * 54, col_w, f"theme: {key}", current,
                                   lambda v, k=key: ov.__setitem__(k, v)))
     grid = data.setdefault("grid", {"cols": 2, "rows": 2, "gap": 16, "margin": 48})
-    widgets.append(Slider(rx, y + 294 + 5 * 54, col_w, "grid columns", 1, 6, grid["cols"],
+    widgets.append(Slider(rx, y + 294 + 5 * 54, col_w, "grid columns", 1, 16, grid["cols"],
                           lambda v: renderer.set_grid("cols", v)))
-    widgets.append(Slider(rx, y + 294 + 5 * 54 + 48, col_w, "grid rows", 1, 6, grid["rows"],
+    widgets.append(Slider(rx, y + 294 + 5 * 54 + 48, col_w, "grid rows", 1, 9, grid["rows"],
                           lambda v: renderer.set_grid("rows", v)))
     by = y + 294 + 5 * 54 + 96 + 8
     widgets.append(Button(rx, by, (col_w - 8) // 2, 34, "Save config", renderer.save_config, accent=True))

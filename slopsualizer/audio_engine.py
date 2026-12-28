@@ -72,6 +72,8 @@ class AudioEngine:
         self.running = False
         self.finished = False
         self.sensitivity = 4.0
+        self._spec_cache = None
+        self._wave_cache = None
 
     def start(self):
         sd = _import_sounddevice()
@@ -180,10 +182,17 @@ class AudioEngine:
         with self.lock:
             if self.ring is None:
                 return np.zeros(n, dtype=np.float32)
+            if self._wave_cache is not None and self._wave_cache[0] == self.ring_pos and self._wave_cache[1] == n:
+                return self._wave_cache[2]
             idx = ((self.ring_pos + np.arange(-n, 0)) % len(self.ring)).astype(np.int64)
-            return self.ring[idx].copy()
+            out = self.ring[idx].copy()
+            self._wave_cache = (self.ring_pos, n, out)
+            return out
 
     def get_spectrum(self, bins):
+        with self.lock:
+            if self._spec_cache is not None and self._spec_cache[0] == self.ring_pos and self._spec_cache[1] == bins:
+                return self._spec_cache[2]
         n = 4096
         wave = self.get_waveform(n)
         if wave.size == 0 or not np.any(wave):
@@ -196,4 +205,6 @@ class AudioEngine:
                         for i in range(bins)], dtype=np.float32)
         mag = mag / (n / 4 + 1e-9)
         mag = np.clip(mag * self.sensitivity, 0, 1)
+        with self.lock:
+            self._spec_cache = (self.ring_pos, bins, mag)
         return mag

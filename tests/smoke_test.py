@@ -196,6 +196,20 @@ def main():
     r.config.data["window_mode"] = "windowed"
     assert not r._corner_resize_zone((r.screen.get_width() - 5, r.screen.get_height() - 5))
     r.config.data["window_mode"] = "borderless"
+    from slopsualizer.config import Config as Cfg2
+    fresh = Cfg2.load(None)
+    grid = dict(fresh.grid)
+    grid["_modules"] = [{"cell": {"col": 0, "row": 0, "col_span": 1, "row_span": 1}}]
+    rx, ry, rw, rh = compute_rects(grid, fresh.window["width"], fresh.window["height"])[0]
+    assert abs(rw - rh) <= 6, f"default 16:9 grid cells should be (near-)square, got {rw}x{rh}"
+    eng.get_spectrum(64)
+    assert eng._spec_cache is not None
+    s1 = eng.get_spectrum(64)
+    s2 = eng.get_spectrum(64)
+    assert s1 is s2, "spectrum should be cached per audio frame"
+    r.set_resolution("1280x720")
+    assert r.config.window["width"] == 1280 and r.config.window["height"] == 720
+    r.set_resolution("1920x1080")
     r.popup = {"kind": "settings"}
     from slopsualizer.popups import settings_widgets, module_widgets
     ws = settings_widgets(r, 20, 50, 440)

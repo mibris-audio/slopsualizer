@@ -1,10 +1,11 @@
+import copy
 import json
 import os
 
 from .theme import Theme, get_theme
 
 DEFAULT_CONFIG = {
-    "window": {"width": 1600, "height": 900, "fps": 60},
+    "window": {"width": 1920, "height": 1080, "fps": 60},
     "window_mode": "borderless",
     "sensitivity": 4.0,
     "theme": "neon-dark",
@@ -13,24 +14,24 @@ DEFAULT_CONFIG = {
     "audio": {"mode": "system", "path": "", "loop": False, "device": None},
     "background_image": "",
     "fonts_dir": "assets/fonts",
-    "grid": {"cols": 2, "rows": 2, "gap": 16, "margin": 48},
+    "grid": {"cols": 16, "rows": 9, "gap": 4, "margin": 48},
     "modules": [
         {
             "type": "oscilloscope",
-            "cell": {"col": 0, "row": 0, "col_span": 1, "row_span": 2},
+            "cell": {"col": 0, "row": 0, "col_span": 8, "row_span": 9},
             "color": "accent",
             "line_width": 3,
         },
         {
             "type": "title",
-            "cell": {"col": 1, "row": 0, "col_span": 1, "row_span": 1},
+            "cell": {"col": 8, "row": 0, "col_span": 8, "row_span": 4},
             "color": "text",
             "font_size": 64,
             "align": "center",
         },
         {
             "type": "spectrogram",
-            "cell": {"col": 1, "row": 1, "col_span": 1, "row_span": 1},
+            "cell": {"col": 8, "row": 4, "col_span": 8, "row_span": 5},
             "color": "accent2",
             "color2": "accent",
             "bins": 64,
@@ -79,7 +80,7 @@ class Config:
 
 
 def _deep_merge(base, override):
-    result = dict(base)
+    result = copy.deepcopy(base)
     for key, value in override.items():
         if key in result and isinstance(result[key], dict) and isinstance(value, dict):
             result[key] = _deep_merge(result[key], value)

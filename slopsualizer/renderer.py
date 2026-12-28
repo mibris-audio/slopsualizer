@@ -71,6 +71,15 @@ class Renderer:
         self.config.data["grid"][key] = int(value)
         self.rebuild_modules()
 
+    def set_resolution(self, label):
+        try:
+            w, h = (int(v) for v in label.split("x"))
+        except ValueError:
+            return
+        self.config.window["width"], self.config.window["height"] = w, h
+        self.config.data["window"]["width"], self.config.data["window"]["height"] = w, h
+        self.apply_window_mode(self.config.data.get("window_mode", "borderless"))
+
     def rebuild_modules(self):
         grid = dict(self.config.grid)
         grid["_modules"] = [m for m in self.config.modules if m.get("enabled", True)]
@@ -239,7 +248,7 @@ class Renderer:
         running = True
         start_ticks = pygame.time.get_ticks()
         while running:
-            dt = self.clock.tick(self.config.window.get("fps", 60)) / 1000.0
+            dt = self.clock.tick(min(self.config.window.get("fps", 60), 60)) / 1000.0
             ctx.engine = self.engine
             self.mouse = pygame.mouse.get_pos()
             for event in pygame.event.get():
@@ -269,6 +278,13 @@ class Renderer:
                     if self.drag and self.drag.get("kind") == "winmove":
                         g = self.drag["grab"]
                         self.win.position = (event.pos[0] + g[0], event.pos[1] + g[1])
+                    elif self.drag and self.drag.get("kind") == "resize":
+                        col, row = self.cell_at(*event.pos)
+                        spec = self.module_specs[self.drag["index"]]
+                        grid = self.config.grid
+                        spec["cell"]["col_span"] = max(1, min(grid["cols"] - spec["cell"]["col"], col - spec["cell"]["col"] + 1))
+                        spec["cell"]["row_span"] = max(1, min(grid["rows"] - spec["cell"]["row"], row - spec["cell"]["row"] + 1))
+                        self.rebuild_modules()
                     elif self.drag and self.drag.get("kind") == "winresize":
                         nw = max(640, event.pos[0])
                         nh = max(360, event.pos[1])
@@ -336,8 +352,8 @@ class Renderer:
             if rect.collidepoint(pos):
                 cb()
                 return True
-        gear = pygame.Rect(self.screen.get_width() - 52, 8, 36, 36)
-        quit_r = pygame.Rect(self.screen.get_width() - 96, 8, 36, 36)
+        gear = pygame.Rect(self.screen.get_width() - 96, 8, 36, 36)
+        quit_r = pygame.Rect(self.screen.get_width() - 52, 8, 36, 36)
         if quit_r.collidepoint(pos):
             return "quit"
         if gear.collidepoint(pos):
@@ -388,7 +404,7 @@ class Renderer:
         if drag["kind"] in ("winresize", "winmove"):
             return
         w, h = self.screen.get_size()
-        if 0 <= pos[0] <= w and 0 <= pos[1] <= h - 90 or drag["kind"] == "move":
+        if drag["kind"] in ("move", "resize") or (0 <= pos[0] <= w and 0 <= pos[1] <= h - 90):
             col, row = self.cell_at(*pos)
             if drag["kind"] == "new":
                 spec = default_spec(drag["type"])
@@ -448,8 +464,8 @@ class Renderer:
                 label = LABELS.get(mtype, mtype)
                 t = f.render(label, True, self.resolve_color(None, "text", "text"))
                 self.screen.blit(t, (ir.centerx - t.get_width() // 2, ir.centery - t.get_height() // 2))
-        gear = pygame.Rect(w - 52, 8, 36, 36)
-        quit_r = pygame.Rect(w - 96, 8, 36, 36)
+        gear = pygame.Rect(w - 96, 8, 36, 36)
+        quit_r = pygame.Rect(w - 52, 8, 36, 36)
         self.gear_hover += ((1.0 if gear.inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.gear_hover) * 0.25
         self.quit_hover += ((1.0 if quit_r.inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.quit_hover) * 0.25
         col = self.resolve_color(None, "text", "text")

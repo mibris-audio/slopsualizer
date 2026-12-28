@@ -202,8 +202,8 @@ class GuiApp:
         self.section_widgets.append(Slider(x, y, w, "window width", 640, 2560, win["width"], lambda v: win.__setitem__("width", int(v))))
         self.section_widgets.append(Slider(x, y + 48, w, "window height", 360, 1440, win["height"], lambda v: win.__setitem__("height", int(v))))
         self.section_widgets.append(Slider(x, y + 96, w, "fps", 30, 144, win["fps"], lambda v: win.__setitem__("fps", int(v))))
-        self.section_widgets.append(Slider(x, y + 144, w, "grid columns", 1, 4, grid["cols"], lambda v: grid.__setitem__("cols", int(v))))
-        self.section_widgets.append(Slider(x, y + 192, w, "grid rows", 1, 4, grid["rows"], lambda v: grid.__setitem__("rows", int(v))))
+        self.section_widgets.append(Slider(x, y + 144, w, "grid columns", 1, 16, grid["cols"], lambda v: grid.__setitem__("cols", int(v))))
+        self.section_widgets.append(Slider(x, y + 192, w, "grid rows", 1, 9, grid["rows"], lambda v: grid.__setitem__("rows", int(v))))
         self.section_widgets.append(Slider(x, y + 240, w, "grid gap", 0, 64, grid["gap"], lambda v: grid.__setitem__("gap", int(v))))
         self.section_widgets.append(Slider(x, y + 288, w, "grid margin", 0, 96, grid["margin"], lambda v: grid.__setitem__("margin", int(v))))
 
