@@ -8,6 +8,7 @@ from .blink import BlinkModule
 from .bpm import BpmModule
 from .label import LabelModule
 from .matrix import MatrixDotsModule
+from .matrix3d import Matrix3DModule
 from .mirror import MirrorScopeModule
 from .orbit import OrbitModule
 from .oscilloscope import OscilloscopeModule
@@ -19,6 +20,7 @@ from .spin import SpinModule
 from .spectrum_dots import SpectrumDotsModule
 from .spectrum_line import SpectrumLineModule
 from .tapper import TapperModule
+from .text_extra import EchoTextModule, MarqueeModule, WaveTextModule
 from .title import TitleModule
 from .vu import VuModule
 from .wave_dots import WaveDotsModule
@@ -58,6 +60,10 @@ REGISTRY = {
     "spin_cross": SpinCrossModule,
     "bounce": BounceModule,
     "strobe": StrobeModule,
+    "marquee": MarqueeModule,
+    "wave_text": WaveTextModule,
+    "echo_text": EchoTextModule,
+    "matrix_3d": Matrix3DModule,
 }
 
 LABELS = {
@@ -95,6 +101,10 @@ LABELS = {
     "spin_cross": "Spinning cross",
     "bounce": "Bouncing shape",
     "strobe": "Strobe flash",
+    "marquee": "Scrolling text",
+    "wave_text": "Wave text",
+    "echo_text": "Echo text",
+    "matrix_3d": "3D dot matrix",
 }
 
 SHAPE_MODULES = {"blink", "pulse", "spin", "spectrum_dots", "wave_dots", "bars", "vu", "orbit", "matrix_dots"}
@@ -138,6 +148,15 @@ def default_spec(mtype):
         "spin_cross": {"color": "accent2", "size": 0.6, "turns_per_beat": 0.25, "line_width": 6},
         "bounce": {"color": "accent", "size": 0.4, "lift": 0.5, "shape": "theme"},
         "strobe": {"color": "text", "duty": 0.1},
+        "marquee": {"text": "text", "color": "text", "font_size": 40, "speed": 60.0,
+                    "bold": False, "italic": False},
+        "wave_text": {"text": "text", "color": "text", "font_size": 40, "amplitude": 0.25,
+                      "waves": 2.0, "bold": False, "italic": False},
+        "echo_text": {"text": "text", "color": "text", "font_size": 40, "echoes": 4,
+                      "bold": False, "italic": False},
+        "matrix_3d": {"color": "accent", "color2": "accent2", "shape3d": "cube",
+                      "cols": 24, "rows": 12, "dot_size": 5, "turns_per_beat": 0.5,
+                      "tilt": 0.5, "shape": "theme"},
     }
     base.update(defaults.get(mtype, {}))
     return base

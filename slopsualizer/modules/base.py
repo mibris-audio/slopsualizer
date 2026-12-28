@@ -14,7 +14,34 @@ def shape_polygon(corner, x, y, w, h):
                 (x + w * 0.75, y + h), (x + w * 0.25, y + h), (x, y + h / 2)]
     if corner == "triangle":
         return [(x + w / 2, y), (x + w, y + h), (x, y + h)]
+    if corner == "diamond":
+        return [(x + w / 2, y), (x + w, y + h / 2), (x + w / 2, y + h), (x, y + h / 2)]
+    if corner == "star":
+        import math
+        cx, cy = x + w / 2, y + h / 2
+        pts = []
+        for i in range(10):
+            r = (min(w, h) / 2) * (1.0 if i % 2 == 0 else 0.45)
+            a = -math.pi / 2 + i * math.pi / 5
+            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+        return pts
     return None
+
+
+def shade(color, f):
+    return tuple(max(0, min(255, int(c * f))) for c in color[:3])
+
+
+def draw_cube(surface, color, x, y, w, h):
+    s = min(w, h)
+    front = (x, y + s * 0.25, s * 0.7, s * 0.7)
+    pygame.draw.rect(surface, shade(color, 1.0), front)
+    top = [(front[0], front[1]), (front[0] + s * 0.3, front[1] - s * 0.25),
+           (front[0] + front[2] + s * 0.3, front[1] - s * 0.25), (front[0] + front[2], front[1])]
+    pygame.draw.polygon(surface, shade(color, 1.25), top)
+    side = [(front[0] + front[2], front[1]), (front[0] + front[2] + s * 0.3, front[1] - s * 0.25),
+            (front[0] + front[2] + s * 0.3, front[1] + front[3] - s * 0.25), (front[0] + front[2], front[1] + front[3])]
+    pygame.draw.polygon(surface, shade(color, 0.6), side)
 
 
 class Module:
@@ -48,6 +75,9 @@ class Module:
         corner = shape or resolve_shape(ctx, self.spec)
         x, y, w, h = (int(round(v)) for v in rect)
         w, h = max(1, w), max(1, h)
+        if corner == "cube":
+            draw_cube(surface, color, x, y, w, h)
+            return
         poly = shape_polygon(corner, x, y, w, h)
         if poly is not None:
             pygame.draw.polygon(surface, color, poly)
