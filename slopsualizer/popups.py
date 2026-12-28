@@ -10,14 +10,15 @@ NUMERIC_FIELDS = {
     "cols": (4, 48), "rows": (2, 24), "inner": (0.05, 0.45), "outer": (0.2, 0.49),
     "radius": (0.1, 0.45), "trail": (0.0, 1.0), "beats": (2, 8), "swing": (0.0, 1.0),
     "lift": (0.0, 1.0), "spread": (0.1, 0.5), "speed": (10.0, 300.0), "amplitude": (0.05, 0.5),
-    "waves": (1.0, 6.0), "echoes": (2, 8), "tilt": (0.0, 1.2), "depth": (0.01, 0.12), "sag": (0.0, 0.5),
+    "waves": (1.0, 6.0), "echoes": (2, 8), "tilt": (0.0, 1.2), "depth": (0.01, 0.12), 
 }
 BOOL_FIELDS = {"bold", "italic", "enabled"}
 STR_FIELDS = {"align": ["center", "left", "right"],
               "shape": ["theme", "squircle", "circle", "sharp", "hexagon", "triangle", "diamond", "star", "cube"],
-              "mode": ["wave", "pulse", "spectrum"],
+              "shape3d": ["cube", "pyramid", "octahedron"],
+              "fit": ["cover", "contain", "stretch"],
               "effect": ["none", "pulse", "gradient", "blink"]}
-TEXT_FIELDS = {"text"}
+TEXT_FIELDS = {"text", "path"}
 
 
 def settings_widgets(renderer, x, y, w):
@@ -107,16 +108,6 @@ def settings_widgets(renderer, x, y, w):
 
 def module_widgets(renderer, x, y, w, spec):
     widgets = []
-    if spec.get("type") == "cable":
-        anchors = [m for m in renderer.config.modules if m.get("type") == "anchor"]
-        enabled = [m for m in anchors if m.get("enabled", True)]
-        if len(enabled) >= 2:
-            msg = f"connected to {len(enabled)} anchors (nearest 2) - check the other module"
-        elif len(anchors) > len(enabled):
-            msg = "an anchor is disabled - check the other module"
-        else:
-            msg = "place 2 'Cable anchor' modules on the grid to connect"
-        widgets.append(Label(x, y + 4, w, msg, size=15, color_key="accent"))
     for key, value in spec.items():
         if key in ("type", "cell", "panel_alpha"):
             continue

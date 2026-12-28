@@ -197,7 +197,7 @@ def test_misc():
     print("  gui sections + bpm math OK")
 
 
-def test_cable_and_countdown():
+def test_drop_and_image():
     cfg = Config.load(None)
     pygame.init()
     pygame.display.set_mode((640, 400))
@@ -205,33 +205,41 @@ def test_cable_and_countdown():
     rt = RuntimeState(120)
     resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
     r = make_renderer_stub(cfg, eng, rt, resolver)
-    ctx = SimpleNamespace_ctx(cfg, eng, rt, resolver)
-    for col in (0, 10):
-        a = default_spec("anchor")
-        a["cell"] = {"col": col, "row": 4, "col_span": 1, "row_span": 1}
-        cfg.modules.append(a)
-    cable = default_spec("cable")
-    cable["cell"] = {"col": 5, "row": 4, "col_span": 2, "row_span": 1}
-    cfg.modules.append(cable)
+    img = default_spec("image")
+    img["cell"] = {"col": 0, "row": 0, "col_span": 2, "row_span": 2}
+    cfg.modules.append(img)
     r.rebuild_modules()
-    mod = REGISTRY["cable"](cable)
-    layer = pygame.Surface((640, 400), pygame.SRCALPHA)
-    mod.draw(layer, (0, 0, 640, 400), ctx)
-    assert len(mod.anchors(ctx)) == 2
+    r.hover_index = len(r.modules) - 1
+    r.handle_drop("/tmp/pic.png")
+    assert r.module_specs[r.hover_index]["path"] == "/tmp/pic.png", "drop on image module sets its path"
+    r.hover_index = None
+    r.handle_drop("/tmp/song.mp3")
+    assert r.config.data["audio"]["mode"] == "file" and r.config.data["audio"]["path"] == "/tmp/song.mp3"
+    r.handle_drop("/tmp/bg.jpg")
+    assert r.config.data["background_image"] == "/tmp/bg.jpg"
     import pygame.surfarray as surfarray
-    assert surfarray.pixels_alpha(layer).any(), "cable should draw something"
-    a2 = default_spec("anchor")
-    a2["enabled"] = False
-    cfg.modules.append(a2)
-    assert len(mod.anchors(ctx)) == 2  # disabled one excluded only if disabled... it is excluded
-    cfg.modules.pop()
-    r.config.data["audio"] = {"mode": "file", "path": "x.wav", "countdown": 3}
-    r._start_engine_with_countdown()
-    assert r.countdown_end is not None, "countdown should defer engine start"
-    print("  cable auto-connect + countdown OK")
+    ctx = SimpleNamespace_ctx(cfg, eng, rt, resolver)
+    mod = REGISTRY["image"](img)
+    layer = pygame.Surface((200, 150), pygame.SRCALPHA)
+    mod.draw(layer, (0, 0, 200, 150), ctx)
+    assert surfarray.pixels_alpha(layer).any(), "image module should draw placeholder"
+    print("  drag-and-drop routing + image module OK")
     pygame.quit()
 
 
+def test_countdown_only():
+    cfg = Config.load(None)
+    pygame.init()
+    pygame.display.set_mode((640, 400))
+    eng = fake_engine()
+    rt = RuntimeState(120)
+    resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
+    r = make_renderer_stub(cfg, eng, rt, resolver)
+    r.config.data["audio"] = {"mode": "file", "path": "x.wav", "countdown": 3}
+    r._start_engine_with_countdown()
+    assert r.countdown_end is not None
+    print("  countdown OK")
+    pygame.quit()
 
 
 def test_clear_reset_glow():
@@ -266,8 +274,9 @@ if __name__ == "__main__":
     test_misc()
     print("== integration loop ==")
     test_integration_loop()
-    print("== cable + countdown ==")
-    test_cable_and_countdown()
+    print("== drop + image + countdown ==")
+    test_drop_and_image()
+    test_countdown_only()
     print("== clear/reset + grid glow ==")
     test_clear_reset_glow()
     print("FULL TEST PASSED")
