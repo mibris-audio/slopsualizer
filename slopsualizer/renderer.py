@@ -474,10 +474,11 @@ class Renderer:
         if gear.collidepoint(pos):
             self.popup = {"kind": "settings"}
             return True
-        pause_r = pygame.Rect(self.screen.get_width() - 140, 8, 36, 36)
-        if pause_r.collidepoint(pos):
-            self._toggle_pause()
-            return True
+        for name, rect in self._top_buttons().items():
+            if name in ("pause", "clear", "reset") and rect.collidepoint(pos):
+                {"pause": self._toggle_pause, "clear": self.clear_modules,
+                 "reset": self.reset_preset}[name]()
+                return True
         if self.shelf_open and self._shelf_close_rect().collidepoint(pos):
             self.shelf_open = False
             return True
@@ -496,6 +497,26 @@ class Renderer:
 
     def _now(self):
         return pygame.time.get_ticks() / 1000.0
+
+    def _top_buttons(self):
+        w = self.screen.get_width()
+        return {"pause": pygame.Rect(w - 228, 8, 36, 36),
+                "clear": pygame.Rect(w - 184, 8, 36, 36),
+                "reset": pygame.Rect(w - 140, 8, 36, 36),
+                "gear": pygame.Rect(w - 96, 8, 36, 36),
+                "quit": pygame.Rect(w - 52, 8, 36, 36)}
+
+    def clear_modules(self):
+        self.config.modules.clear()
+        self.config.data["modules"] = self.config.modules
+        self.rebuild_modules()
+
+    def reset_preset(self):
+        import copy
+        from .config import DEFAULT_CONFIG
+        self.config.data["modules"] = copy.deepcopy(DEFAULT_CONFIG["modules"])
+        self.config.modules = self.config.data["modules"]
+        self.rebuild_modules()
 
     def _toggle_pause(self):
         paused = not self.runtime.paused
@@ -649,6 +670,14 @@ class Renderer:
 
     def _draw_hud(self, ctx):
         w, h = self.screen.get_size()
+        if self.popup is None and not (self.shelf_open and self._shelf_rect().collidepoint(self.mouse)):
+            col, row = self.cell_at(*self.mouse)
+            cr = pygame.Rect(self.cell_rect(col, row))
+            glow = pygame.Surface((cr.width, cr.height), pygame.SRCALPHA)
+            glow.fill((*self.resolve_color(None, "accent", "accent"), 22))
+            self.screen.blit(glow, cr.topleft)
+            pygame.draw.rect(self.screen, (*self.resolve_color(None, "accent", "accent"), 70),
+                             cr, width=1, border_radius=6)
         hot_bottom = self.mouse[1] > h - 70 or self.shelf_open
         if hot_bottom:
             tab = self._shelf_tab_rect()
@@ -677,24 +706,32 @@ class Renderer:
                 label = LABELS.get(mtype, mtype)
                 t = f.render(label, True, self.resolve_color(None, "text", "text"))
                 self.screen.blit(t, (ir.centerx - t.get_width() // 2, ir.centery - t.get_height() // 2))
-        pause_r = pygame.Rect(w - 140, 8, 36, 36)
-        col_pause = self.resolve_color(None, "text", "text")
-        self.pause_hover += ((1.0 if pause_r.inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.pause_hover) * 0.25
+        buttons = self._top_buttons()
+        self.gear_hover += ((1.0 if buttons["gear"].inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.gear_hover) * 0.25
+        self.quit_hover += ((1.0 if buttons["quit"].inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.quit_hover) * 0.25
+        self.pause_hover += ((1.0 if buttons["pause"].inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.pause_hover) * 0.25
+        self.extra_hover = getattr(self, "extra_hover", 0.0)
+        near_extra = any(buttons[n].inflate(50, 50).collidepoint(self.mouse) for n in ("clear", "reset"))
+        self.extra_hover += ((1.0 if near_extra else 0.0) - self.extra_hover) * 0.25
+        col = self.resolve_color(None, "text", "text")
         if self.pause_hover > 0.05:
             a = int(255 * min(1.0, self.pause_hover * 1.6))
             surf = pygame.Surface((36, 36), pygame.SRCALPHA)
-            pygame.draw.rect(surf, (*col_pause, a), (4, 4, 28, 28), width=3, border_radius=8)
+            pygame.draw.rect(surf, (*col, a), (4, 4, 28, 28), width=3, border_radius=8)
             if self.runtime.paused:
-                pygame.draw.polygon(surf, (*col_pause, a), [(14, 11), (14, 25), (26, 18)])
+                pygame.draw.polygon(surf, (*col, a), [(14, 11), (14, 25), (26, 18)])
             else:
-                pygame.draw.rect(surf, (*col_pause, a), (12, 11, 5, 14))
-                pygame.draw.rect(surf, (*col_pause, a), (20, 11, 5, 14))
-            self.screen.blit(surf, pause_r.topleft)
-        gear = pygame.Rect(w - 96, 8, 36, 36)
-        quit_r = pygame.Rect(w - 52, 8, 36, 36)
-        self.gear_hover += ((1.0 if gear.inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.gear_hover) * 0.25
-        self.quit_hover += ((1.0 if quit_r.inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.quit_hover) * 0.25
-        col = self.resolve_color(None, "text", "text")
+                pygame.draw.rect(surf, (*col, a), (12, 11, 5, 14))
+                pygame.draw.rect(surf, (*col, a), (20, 11, 5, 14))
+            self.screen.blit(surf, buttons["pause"].topleft)
+        if self.extra_hover > 0.05:
+            a = int(255 * min(1.0, self.extra_hover * 1.6))
+            f = self.ui_font(13)
+            for name, label in (("clear", "CLR"), ("reset", "RST")):
+                r = buttons[name]
+                pygame.draw.rect(self.screen, (*col, a), r, width=2, border_radius=8)
+                t = f.render(label, True, (*col, a))
+                self.screen.blit(t, (r.centerx - t.get_width() // 2, r.centery - t.get_height() // 2))
         if self.gear_hover > 0.05:
             a = int(255 * min(1.0, self.gear_hover * 1.6))
             surf = pygame.Surface((36, 36), pygame.SRCALPHA)
@@ -704,14 +741,14 @@ class Renderer:
                 pygame.draw.line(surf, (*col, a),
                                  (18 + 10 * math.cos(ang), 18 + 10 * math.sin(ang)),
                                  (18 + 14 * math.cos(ang), 18 + 14 * math.sin(ang)), 3)
-            self.screen.blit(surf, gear.topleft)
+            self.screen.blit(surf, buttons["gear"].topleft)
         if self.quit_hover > 0.05:
             a = int(255 * min(1.0, self.quit_hover * 1.6))
             surf = pygame.Surface((36, 36), pygame.SRCALPHA)
             pygame.draw.rect(surf, (*col, a), (4, 4, 28, 28), width=3, border_radius=8)
             pygame.draw.line(surf, (*col, a), (12, 12), (24, 24), 3)
             pygame.draw.line(surf, (*col, a), (24, 12), (12, 24), 3)
-            self.screen.blit(surf, quit_r.topleft)
+            self.screen.blit(surf, buttons["quit"].topleft)
         if self._corner_resize_zone(self.mouse):
             pygame.draw.polygon(self.screen, self.resolve_color(None, "accent", "accent"),
                                 [(w - 4, h - 20), (w - 4, h - 4), (w - 20, h - 4)])
@@ -719,13 +756,17 @@ class Renderer:
             rect = self.rects[self.hover_index]
             for cn, (cx, cy) in {"tl": (rect[0], rect[1]), "tr": (rect[0] + rect[2], rect[1]),
                                  "bl": (rect[0], rect[1] + rect[3]), "br": (rect[0] + rect[2], rect[1] + rect[3])}.items():
-                sx = -1 if cn[0] == "l" else 1
-                sy = -1 if cn[1] == "t" else 1
                 active = self._resize_corner(rect, self.mouse) == cn
-                col = self.resolve_color(None, "accent", "accent")
-                pygame.draw.polygon(self.screen, col,
-                                    [(cx, cy), (cx + (18 if active else 11) * sx, cy),
-                                     (cx, cy + (18 if active else 11) * sy)])
+                size = 18 if active else 11
+                if cn == "tl":
+                    pts = [(cx, cy), (cx + size, cy), (cx, cy + size)]
+                elif cn == "tr":
+                    pts = [(cx, cy), (cx - size, cy), (cx, cy + size)]
+                elif cn == "bl":
+                    pts = [(cx, cy), (cx + size, cy), (cx, cy - size)]
+                else:
+                    pts = [(cx, cy), (cx - size, cy), (cx, cy - size)]
+                pygame.draw.polygon(self.screen, self.resolve_color(None, "accent", "accent"), pts)
             edit = pygame.Rect(rect[0] + rect[2] - 30, rect[1] + 8, 24, 24)
             pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"), edit, border_radius=6)
             f = self.ui_font(16)

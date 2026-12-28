@@ -51,7 +51,7 @@ Per-module popup (hover a module → small button at its top-right): colors, all
 The display stays clean until you hover:
 
 - **Bottom shelf** — `+ modules` tab, scrollable with the mouse wheel, drag onto grid cells; drag modules between cells; dragging any of the four corners (larger 24 px grab area, triangle markers on all four corners) resizes with a live `cols × rows` preview; overlapping moves are refused with a red pulse.
-- **Top-right, next to the gear** — pause/play button that freezes **everything**: the beat clock (all BPM modules) and the audio stream itself (file playback and mic capture pause too).
+- **Top-right cluster** (hover-revealed) — pause/play (freezes **everything**: beat clock for all BPM modules *and* the audio stream itself), **CLR** (clear all modules), **RST** (reset to the initial preset), gear (settings), X (quit). Moving the mouse over the canvas glows the grid cell under the cursor.
 - **Top-right** — gear (settings) and X (quit).
 - **Window** — borderless (default): drag the top strip to move, the bottom-right corner to resize. Settings also allow fullscreen, a movable windowed mode, and a resolution picker (1920×1080 default on a 16×9 grid, so cells are square).
 - **Settings popup** — audio source + file browser + device + loop, **sensitivity** slider for spectrum modules, window mode, resolution, grid size, theme, theme colors, fonts folder, background image, and color overrides with precedence **Main > All Modules > module-specific > theme**. **Save config** writes the JSON.
