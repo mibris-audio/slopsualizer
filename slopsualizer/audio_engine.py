@@ -51,18 +51,20 @@ def engine_from_config(config):
     if mode == "file" and not path:
         mode = "system"
     engine = AudioEngine(mode=mode, path=path,
-                         device=audio.get("device"), loop=audio.get("loop", False))
+                         device=audio.get("device"), loop=audio.get("loop", False),
+                         device_name=audio.get("device_name"))
     engine.sensitivity = float(config.data.get("sensitivity", 4.0))
     return engine
 
 
 class AudioEngine:
     def __init__(self, mode="file", path=None, samplerate=None, blocksize=1024,
-                 device=None, loop=False):
+                 device=None, loop=False, device_name=None):
         self.mode = mode
         self.path = path
         self.blocksize = blocksize
         self.device = device
+        self.device_name = device_name
         self.loop = loop
         self.stream = None
         self.lock = threading.Lock()
@@ -135,7 +137,21 @@ class AudioEngine:
         except ImportError:
             raise RuntimeError(loopback_guidance())
         mics = list(sc.all_microphones(include_loopback=True))
-        mic = next((m for m in mics if "loopback" in m.name.lower()), None) or (mics[0] if mics else None)
+        mic = None
+        if self.device_name and self.device_name != "default":
+            mic = next((m for m in mics if m.name == self.device_name), None)
+        if mic is None:
+            try:
+                speaker = sc.default_speaker().name
+            except Exception:
+                speaker = ""
+            base = speaker.split("(")[0].strip().lower()
+            if base:
+                mic = next((m for m in mics if base in m.name.lower()), None)
+        if mic is None:
+            mic = next((m for m in mics if "loopback" in m.name.lower()), None)
+        if mic is None:
+            mic = mics[0] if mics else None
         if mic is None:
             raise RuntimeError(loopback_guidance())
         self.samplerate = int(getattr(mic, "samplerate", 48000) or 48000)

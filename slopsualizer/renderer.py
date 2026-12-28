@@ -42,6 +42,8 @@ class Renderer:
         self.hud_buttons = []
         self.gear_hover = 0.0
         self.quit_hover = 0.0
+        self.settle = {}
+        self.resize_buttons = []
         self.audio_status = ""
         self.browse_open = False
         self.browse_folder = "."
@@ -69,7 +71,33 @@ class Renderer:
     def set_grid(self, key, value):
         self.config.grid[key] = int(value)
         self.config.data["grid"][key] = int(value)
+        if self.config.data.get("auto_fit", True):
+            self.fit_modules()
         self.rebuild_modules()
+
+    def set_auto_fit(self, value):
+        self.config.data["auto_fit"] = bool(value)
+        if value:
+            self.fit_modules()
+            self.rebuild_modules()
+
+    def fit_modules(self):
+        grid = self.config.grid
+        for spec in self.config.modules:
+            cell = spec["cell"]
+            cell["col"] = max(0, min(grid["cols"] - 1, cell["col"]))
+            cell["row"] = max(0, min(grid["rows"] - 1, cell["row"]))
+            cell["col_span"] = max(1, min(grid["cols"] - cell["col"], cell.get("col_span", 1)))
+            cell["row_span"] = max(1, min(grid["rows"] - cell["row"], cell.get("row_span", 1)))
+
+    def free_cell(self):
+        grid = self.config.grid
+        used = {(m["cell"]["col"], m["cell"]["row"]) for m in self.config.modules}
+        for r in range(grid["rows"]):
+            for c in range(grid["cols"]):
+                if (c, r) not in used:
+                    return c, r
+        return 0, 0
 
     def set_resolution(self, label):
         try:
@@ -181,8 +209,11 @@ class Renderer:
         self._apply_audio()
 
     def set_audio_device(self, label):
+        import sys
         audio = self.config.data.setdefault("audio", {})
-        if label == "default" or not label.startswith("["):
+        if audio.get("mode") == "system" and sys.platform.startswith("win"):
+            audio["device_name"] = None if label == "default" else label
+        elif label == "default" or not label.startswith("["):
             audio["device"] = None
         else:
             audio["device"] = int(label[1:label.index("]")])
@@ -199,9 +230,17 @@ class Renderer:
             return []
 
     def audio_devices(self):
+        import sys
+        audio = self.config.data.get("audio", {})
+        if audio.get("mode") == "system" and sys.platform.startswith("win"):
+            try:
+                import soundcard as sc
+                return ["default"] + [m.name for m in sc.all_microphones(include_loopback=True)]
+            except Exception:
+                return ["default"]
         try:
             from .audio_engine import list_devices
-            return [f"[{i}] {d['name']}" for i, d in enumerate(list_devices())]
+            return ["default"] + [f"[{i}] {d['name']}" for i, d in enumerate(list_devices())]
         except Exception:
             return ["default"]
 
@@ -215,7 +254,8 @@ class Renderer:
         try:
             self.engine.stop()
             self.engine = AudioEngine(mode=mode, path=path,
-                                      device=audio.get("device"), loop=audio.get("loop", False))
+                                      device=audio.get("device"), loop=audio.get("loop", False),
+                                      device_name=audio.get("device_name"))
             self.engine.sensitivity = float(self.config.data.get("sensitivity", 4.0))
             self.engine.start()
             self.audio_status = f"audio: {mode}" + (f" ({os.path.basename(path)})" if path else "")
@@ -278,13 +318,6 @@ class Renderer:
                     if self.drag and self.drag.get("kind") == "winmove":
                         g = self.drag["grab"]
                         self.win.position = (event.pos[0] + g[0], event.pos[1] + g[1])
-                    elif self.drag and self.drag.get("kind") == "resize":
-                        col, row = self.cell_at(*event.pos)
-                        spec = self.module_specs[self.drag["index"]]
-                        grid = self.config.grid
-                        spec["cell"]["col_span"] = max(1, min(grid["cols"] - spec["cell"]["col"], col - spec["cell"]["col"] + 1))
-                        spec["cell"]["row_span"] = max(1, min(grid["rows"] - spec["cell"]["row"], row - spec["cell"]["row"] + 1))
-                        self.rebuild_modules()
                     elif self.drag and self.drag.get("kind") == "winresize":
                         nw = max(640, event.pos[0])
                         nh = max(360, event.pos[1])
@@ -321,7 +354,15 @@ class Renderer:
                 p = stagger_progress(elapsed, i)
                 scale = 0.85 + 0.15 * ease_out_back(p)
                 alpha = int(255 * p)
-                if p >= 1.0:
+                settle_start = self.settle.get(i)
+                if settle_start is not None:
+                    sp = (self._now() - settle_start) / 0.35
+                    if sp >= 1.0:
+                        del self.settle[i]
+                    else:
+                        scale *= 1.0 + 0.07 * (1.0 - ease_out_back(sp))
+                        alpha = min(alpha, int(255 * ease_out_back(sp)))
+                if scale >= 1.0 and alpha >= 255:
                     self.screen.blit(layer, (x, y))
                 else:
                     sw, sh = max(1, int(w * scale)), max(1, int(h * scale))
@@ -352,6 +393,15 @@ class Renderer:
             if rect.collidepoint(pos):
                 cb()
                 return True
+        for br, spec, axis, delta in self.resize_buttons:
+            if br.collidepoint(pos):
+                grid = self.config.grid
+                if axis == "col_span":
+                    spec["cell"]["col_span"] = max(1, min(grid["cols"] - spec["cell"]["col"], spec["cell"].get("col_span", 1) + delta))
+                else:
+                    spec["cell"]["row_span"] = max(1, min(grid["rows"] - spec["cell"]["row"], spec["cell"].get("row_span", 1) + delta))
+                self.rebuild_modules()
+                return True
         gear = pygame.Rect(self.screen.get_width() - 96, 8, 36, 36)
         quit_r = pygame.Rect(self.screen.get_width() - 52, 8, 36, 36)
         if quit_r.collidepoint(pos):
@@ -366,23 +416,21 @@ class Renderer:
             self.shelf_open = not self.shelf_open
             return True
         if self.shelf_open and self._shelf_rect().collidepoint(pos):
-            for i, mtype in enumerate(REGISTRY.keys()):
-                r = self._shelf_item_rect(i)
+            for mtype, r in self._shelf_metrics()[0]:
                 if r.collidepoint(pos):
                     self.drag = {"kind": "new", "type": mtype}
                     return True
             return True
         return False
 
+    def _now(self):
+        return pygame.time.get_ticks() / 1000.0
+
     def _corner_resize_zone(self, pos):
         if self.config.data.get("window_mode", "borderless") != "borderless":
             return False
         w, h = self.screen.get_size()
         return pos[0] >= w - 24 and pos[1] >= h - 24
-
-    def _resize_zone(self, rect, pos):
-        return (abs(pos[0] - (rect[0] + rect[2])) <= 16
-                and abs(pos[1] - (rect[1] + rect[3])) <= 16)
 
     def _module_press(self, pos):
         if self.hover_index is None:
@@ -391,9 +439,6 @@ class Renderer:
         edit = pygame.Rect(rect[0] + rect[2] - 30, rect[1] + 8, 24, 24)
         if edit.collidepoint(pos):
             self.popup = {"kind": "module", "spec": self.module_specs[self.hover_index]}
-            return
-        if self._resize_zone(rect, pos):
-            self.drag = {"kind": "resize", "index": self.hover_index}
             return
         self.drag = {"kind": "move", "index": self.hover_index}
 
@@ -408,35 +453,52 @@ class Renderer:
             col, row = self.cell_at(*pos)
             if drag["kind"] == "new":
                 spec = default_spec(drag["type"])
+                used = {(m["cell"]["col"], m["cell"]["row"]) for m in self.config.modules}
+                if (col, row) in used and self.config.data.get("auto_fit", True):
+                    col, row = self.free_cell()
                 spec["cell"] = {"col": col, "row": row, "col_span": 1, "row_span": 1}
                 self.config.modules.append(spec)
                 self.rebuild_modules()
+                self.settle[len(self.modules) - 1] = self._now()
             else:
                 spec = self.module_specs[drag["index"]]
-                if drag["kind"] == "resize":
-                    grid = self.config.grid
-                    spec["cell"]["col_span"] = max(1, min(grid["cols"] - spec["cell"]["col"], col - spec["cell"]["col"] + 1))
-                    spec["cell"]["row_span"] = max(1, min(grid["rows"] - spec["cell"]["row"], row - spec["cell"]["row"] + 1))
-                else:
-                    spec["cell"]["col"], spec["cell"]["row"] = col, row
+                spec["cell"]["col"], spec["cell"]["row"] = col, row
+                if self.config.data.get("auto_fit", True):
+                    self.fit_modules()
                 self.rebuild_modules()
+                self.settle[drag["index"]] = self._now()
+
+    def _shelf_metrics(self):
+        w, h = self.screen.get_size()
+        f = self.ui_font(15)
+        items = []
+        x, y = 16, 46
+        row_h = 56
+        for mtype in REGISTRY:
+            label = LABELS.get(mtype, mtype)
+            tw = f.render(label, True, (255, 255, 255)).get_width()
+            bw = max(96, tw + 28)
+            if x > 16 and x + bw > w - 60:
+                x = 16
+                y += row_h
+            items.append((mtype, pygame.Rect(x, y, bw, 48)))
+            x += bw + 10
+        shelf_h = min(170, y - 46 + 48 + 14)
+        return items, shelf_h
 
     def _shelf_rect(self):
         w, h = self.screen.get_size()
-        sh = int(90 * ease_out_cubic(self.shelf_anim))
-        return pygame.Rect(0, h - sh, w, sh)
+        _, sh = self._shelf_metrics()
+        open_h = int(sh * ease_out_cubic(self.shelf_anim))
+        return pygame.Rect(0, h - open_h, w, open_h)
 
     def _shelf_tab_rect(self):
         w, h = self.screen.get_size()
         return pygame.Rect(w // 2 - 70, h - 26, 140, 26)
 
-    def _shelf_item_rect(self, i):
-        r = self._shelf_rect()
-        return pygame.Rect(16 + i * 118, r.bottom - 66, 108, 52)
-
     def _shelf_close_rect(self):
         r = self._shelf_rect()
-        return pygame.Rect(r.right - 44, r.top + 10, 30, 30)
+        return pygame.Rect(r.right - 44, r.top + 8, 30, 30)
 
     def _draw_hud(self, ctx):
         w, h = self.screen.get_size()
@@ -457,10 +519,9 @@ class Renderer:
             f0 = self.ui_font(18)
             x = f0.render("x", True, self.resolve_color(None, "background", "#000000"))
             self.screen.blit(x, (cr.centerx - x.get_width() // 2, cr.centery - x.get_height() // 2))
-            for i, (mtype, cls) in enumerate(REGISTRY.items()):
-                ir = self._shelf_item_rect(i)
+            f = self.ui_font(15)
+            for mtype, ir in self._shelf_metrics()[0]:
                 pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"), ir, width=1, border_radius=8)
-                f = self.ui_font(15)
                 label = LABELS.get(mtype, mtype)
                 t = f.render(label, True, self.resolve_color(None, "text", "text"))
                 self.screen.blit(t, (ir.centerx - t.get_width() // 2, ir.centery - t.get_height() // 2))
@@ -491,9 +552,18 @@ class Renderer:
                                 [(w - 4, h - 20), (w - 4, h - 4), (w - 20, h - 4)])
         if self.hover_index is not None and self.popup is None:
             rect = self.rects[self.hover_index]
-            if self._resize_zone(rect, self.mouse):
-                corner = pygame.Rect(rect[0] + rect[2] - 18, rect[1] + rect[3] - 18, 18, 18)
-                pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"), corner, border_radius=4)
+            spec = self.module_specs[self.hover_index]
+            grid = self.config.grid
+            self.resize_buttons = []
+            arrows = [("<", "col_span", -1), (">", "col_span", 1), ("^", "row_span", -1), ("v", "row_span", 1)]
+            ax = rect[0] + rect[2] - 8 - 22 * 4
+            for i, (sym, axis, delta) in enumerate(arrows):
+                br = pygame.Rect(ax + i * 22, rect[1] + rect[3] - 28, 20, 20)
+                pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"), br, border_radius=5)
+                f1 = self.ui_font(14)
+                t = f1.render(sym, True, self.resolve_color(None, "background", "#000000"))
+                self.screen.blit(t, (br.centerx - t.get_width() // 2, br.centery - t.get_height() // 2))
+                self.resize_buttons.append((br, spec, axis, delta))
             edit = pygame.Rect(rect[0] + rect[2] - 30, rect[1] + 8, 24, 24)
             pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"), edit, border_radius=6)
             f = self.ui_font(16)
@@ -502,7 +572,20 @@ class Renderer:
             module = self.modules[self.hover_index][0]
             if hasattr(module, "draw_hud"):
                 module.draw_hud(self.screen, rect, ctx)
-        if self.drag is not None:
+        if self.drag is not None and self.drag.get("kind") in ("new", "move"):
+            col, row = self.cell_at(*self.mouse)
+            grid = self.config.grid
+            margin, gap = grid["margin"], grid["gap"]
+            w, h = self.screen.get_size()
+            cw = (w - 2 * margin - (grid["cols"] - 1) * gap) / grid["cols"]
+            ch = (h - 2 * margin - (grid["rows"] - 1) * gap) / grid["rows"]
+            cell_rect = pygame.Rect(int(margin + col * (cw + gap)), int(margin + row * (ch + gap)),
+                                    int(cw), int(ch))
+            ghost = pygame.Surface((cell_rect.width, cell_rect.height), pygame.SRCALPHA)
+            ghost.fill((*self.resolve_color(None, "accent", "accent"), 60))
+            pygame.draw.rect(ghost, self.resolve_color(None, "accent", "accent"),
+                             ghost.get_rect(), width=2, border_radius=10)
+            self.screen.blit(ghost, cell_rect.topleft)
             f = self.ui_font(18)
             label = LABELS.get(self.drag.get("type", ""), "move")
             t = f.render(label, True, self.resolve_color(None, "text", "text"))

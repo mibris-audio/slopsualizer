@@ -8,6 +8,7 @@ DEFAULT_CONFIG = {
     "window": {"width": 1920, "height": 1080, "fps": 60},
     "window_mode": "borderless",
     "sensitivity": 4.0,
+    "auto_fit": True,
     "theme": "neon-dark",
     "theme_overrides": {},
     "overrides": {"main": "", "all_modules": ""},
