@@ -134,6 +134,11 @@ def main():
     r.audio_status = ""
     r.browse_open = False
     r.browse_folder = "."
+    r.shelf_scroll = 0
+    r._popup_key = None
+    r.pause_hover = 0.0
+    r.error_pulse = {}
+    r.settle = {}
     r.win = None
     r.screen = pygame.display.get_surface()
     r.rebuild_modules()
@@ -266,8 +271,26 @@ def main():
     r.popup = {"kind": "module", "spec": default_spec("bars")}
     ws = module_widgets(r, 20, 50, 440, r.popup["spec"])
     assert len(ws) >= 3
+    alpha_sliders = [w for w in ws if getattr(w, "label", "") == "panel alpha"]
+    assert len(alpha_sliders) == 1, "panel alpha slider must appear exactly once"
+    r.popup["spec"]["panel_alpha"] = 100
+    ws = module_widgets(r, 20, 50, 440, r.popup["spec"])
+    assert len([w for w in ws if getattr(w, "label", "") == "panel alpha"]) == 1, "no duplicate alpha slider"
     r.close_popup()
     assert r.popup is None
+    from slopsualizer.runtime import bpm_from_taps
+    assert abs(bpm_from_taps([0.0, 0.5, 1.0, 1.5]) - 120.0) < 0.01
+    assert bpm_from_taps([0.0]) is None
+    r.runtime.set_paused(True)
+    p1 = r.runtime.beat_phase()
+    import time as _t
+    _t.sleep(0.05)
+    assert r.runtime.beat_phase() == p1, "beat must freeze while paused"
+    r.runtime.set_paused(False)
+    assert "tapper" in REG2
+    r.shelf_scroll = 9999
+    items, sh = r._shelf_metrics()
+    r.shelf_scroll = 0
     pygame.quit()
     print("SMOKE TEST PASSED")
 

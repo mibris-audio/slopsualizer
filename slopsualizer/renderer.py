@@ -45,6 +45,9 @@ class Renderer:
         self.settle = {}
         self.error_pulse = {}
         self.resize_buttons = []
+        self.shelf_scroll = 0
+        self._popup_key = None
+        self.pause_hover = 0.0
         self.audio_status = ""
         self.browse_open = False
         self.browse_folder = "."
@@ -328,6 +331,10 @@ class Renderer:
                             self.apply_window_mode(self.config.data.get("window_mode", "borderless"))
                 elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
                     self._drop(event.pos)
+                elif event.type == pygame.MOUSEWHEEL:
+                    if self.shelf_open and self._shelf_rect().collidepoint(self.mouse):
+                        max_scroll = max(0, self._shelf_content_height() - self._shelf_rect().height)
+                        self.shelf_scroll = max(0, min(max_scroll, self.shelf_scroll - event.y * 36))
                 elif event.type == pygame.VIDEORESIZE or event.type == getattr(pygame, "WINDOWRESIZED", -1):
                     size = getattr(event, "size", None) or (event.x, event.y)
                     self.config.window["width"], self.config.window["height"] = size
@@ -409,6 +416,10 @@ class Renderer:
             return "quit"
         if gear.collidepoint(pos):
             self.popup = {"kind": "settings"}
+            return True
+        pause_r = pygame.Rect(8, 8, 36, 36)
+        if pause_r.collidepoint(pos):
+            self.runtime.set_paused(not self.runtime.paused)
             return True
         if self.shelf_open and self._shelf_close_rect().collidepoint(pos):
             self.shelf_open = False
@@ -520,8 +531,14 @@ class Renderer:
 
     def _shelf_abs_items(self):
         items, _ = self._shelf_metrics()
-        top = self._shelf_rect().top
+        top = self._shelf_rect().top - self.shelf_scroll
         return [(mtype, pygame.Rect(r.x, r.y + top, r.width, r.height)) for mtype, r in items]
+
+    def _shelf_content_height(self):
+        items, shelf_h = self._shelf_metrics()
+        if not items:
+            return shelf_h
+        return items[-1][1].bottom + 18
 
     def _shelf_rect(self):
         w, h = self.screen.get_size()
@@ -562,6 +579,19 @@ class Renderer:
                 label = LABELS.get(mtype, mtype)
                 t = f.render(label, True, self.resolve_color(None, "text", "text"))
                 self.screen.blit(t, (ir.centerx - t.get_width() // 2, ir.centery - t.get_height() // 2))
+        pause_r = pygame.Rect(8, 8, 36, 36)
+        col_pause = self.resolve_color(None, "text", "text")
+        self.pause_hover += ((1.0 if pause_r.inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.pause_hover) * 0.25
+        if self.pause_hover > 0.05:
+            a = int(255 * min(1.0, self.pause_hover * 1.6))
+            surf = pygame.Surface((36, 36), pygame.SRCALPHA)
+            pygame.draw.rect(surf, (*col_pause, a), (4, 4, 28, 28), width=3, border_radius=8)
+            if self.runtime.paused:
+                pygame.draw.polygon(surf, (*col_pause, a), [(14, 11), (14, 25), (26, 18)])
+            else:
+                pygame.draw.rect(surf, (*col_pause, a), (12, 11, 5, 14))
+                pygame.draw.rect(surf, (*col_pause, a), (20, 11, 5, 14))
+            self.screen.blit(surf, pause_r.topleft)
         gear = pygame.Rect(w - 96, 8, 36, 36)
         quit_r = pygame.Rect(w - 52, 8, 36, 36)
         self.gear_hover += ((1.0 if gear.inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.gear_hover) * 0.25
@@ -669,6 +699,10 @@ class Renderer:
         else:
             new_widgets = module_widgets(self, px + 20, py + 50, pw - 40, self.popup["spec"])
         from .gui.widgets import transfer_state
+        key = ("settings",) if self.popup["kind"] == "settings" else ("module", id(self.popup["spec"]))
+        if key != self._popup_key:
+            self.popup_widgets = []
+            self._popup_key = key
         transfer_state(self.popup_widgets, new_widgets)
         self.popup_widgets = new_widgets
         for widget in self.popup_widgets:

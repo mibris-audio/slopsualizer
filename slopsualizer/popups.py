@@ -99,7 +99,7 @@ def settings_widgets(renderer, x, y, w):
 def module_widgets(renderer, x, y, w, spec):
     widgets = []
     for key, value in spec.items():
-        if key in ("type", "cell"):
+        if key in ("type", "cell", "panel_alpha"):
             continue
         cy = y + 24 + len(widgets) * 54
         if key in BOOL_FIELDS:
