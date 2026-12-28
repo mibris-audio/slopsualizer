@@ -196,6 +196,16 @@ def main():
     assert len(items) == len(REG2)
     widths = [ir.width for _, ir in items]
     assert len(set(widths)) > 1, "shelf boxes should be dynamic per label width"
+    abs_items = r._shelf_abs_items()
+    shelf_top = r._shelf_rect().top
+    for _, ir in abs_items:
+        assert ir.top >= shelf_top, "shelf items must be drawn inside the shelf, not at the screen top"
+    a = {"col": 0, "row": 0, "col_span": 2, "row_span": 2}
+    b = {"col": 1, "row": 1, "col_span": 1, "row_span": 1}
+    c = {"col": 3, "row": 3, "col_span": 1, "row_span": 1}
+    assert r._cells_overlap(a, b) and not r._cells_overlap(a, c)
+    r.error_pulse = {}
+    assert r._resize_zone((100, 100, 200, 100), (300, 200))
     from slopsualizer.gui.widgets import Slider
     vals = []
     s = Slider(0, 0, 100, "bars", 4, 128, 32, vals.append)
