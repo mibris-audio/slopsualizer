@@ -33,7 +33,14 @@ def main():
         title = "live input"
 
     engine = build_engine(config)
-    engine.start()
+    try:
+        engine.start()
+    except RuntimeError as exc:
+        print(f"Could not start audio source '{config.data.get('audio', {}).get('mode')}': {exc}")
+        print("Falling back to microphone input.")
+        config.data.setdefault("audio", {})["mode"] = "mic"
+        engine = build_engine(config)
+        engine.start()
     try:
         Renderer(config, engine, title_text=title, config_path=args.config or "config.json").run()
     finally:

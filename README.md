@@ -83,7 +83,17 @@ python -m slopsualizer --config myconfig.json
 python -m slopsualizer --configure     # open the config GUI instead
 ```
 
-That's all — the audio source is no longer a command-line option. Pick it in the running program: hover the top-right **gear** → settings popup → **audio source** (mic / file), with a *Browse files...* submenu that lists audio files in a folder, plus loop and device pickers. Switching applies **live at runtime** (the current source is stopped and the new one starts immediately). The same Audio section exists in `--configure`. Press `ESC` or `Q` to quit.
+That's all — the audio source is no longer a command-line option. Pick it in the running program: hover the top-right **gear** → settings popup → **audio source** (`system` / `mic` / `file`), with a *Browse files...* submenu that lists audio files in a folder, plus loop and device pickers. Switching applies **live at runtime** (the current source is stopped and the new one starts immediately). The same Audio section exists in `--configure`. Press `ESC` or `Q` to quit.
+
+### Desktop audio (system sound)
+
+`system` is the default source and captures what your computer plays:
+
+- **Windows:** automatic via WASAPI loopback — no extra software needed.
+- **macOS:** install [BlackHole](https://existential.audio/blackhole/) (free) once, then pick it in the device dropdown.
+- **Linux:** use the PulseAudio/PipeWire monitor source (e.g. the "Monitor of …" input) as the device.
+
+If no loopback device is available, the program prints instructions and falls back to the microphone.
 
 ## Config GUI
 
@@ -103,13 +113,14 @@ Drop `.ttf`/`.otf` files into **`assets/fonts/`** (that path is editable in the 
 
 ## Modules
 
-Available module types: **oscilloscope**, **spectrogram**, **title**, **frequency bars**, **spectrum line**, **spectrum dots** (invisible line with theme-shaped markers riding it), **BPM**, **blink light**, **pulse shape**, **spinning shape** — the last three are driven by the BPM.
+Available module types: **oscilloscope**, **spectrogram**, **title**, **frequency bars**, **spectrum line**, **spectrum dots** (invisible spectrum line with theme-shaped markers riding it), **waveform dots** (same idea, riding the oscilloscope line), **BPM**, **blink light**, **pulse shape**, **spinning shape** — the last three are driven by the BPM.
 
 ## Live editing in the running visualizer
 
 The display stays completely clean (no HUD) until you hover:
 
-- **Bottom shelf** — hover the bottom edge to reveal the `+ modules` tab; click it to unfold a shelf with every module type. Drag a module from the shelf onto a grid cell to place it there. Drag existing modules between cells to rearrange.
+- **Bottom shelf** — hover the bottom edge to reveal the `+ modules` tab; click it to unfold a shelf with every module type (an `x` button on the shelf or the tab closes it again). Drag a module from the shelf onto a grid cell to place it there. Drag existing modules between cells to rearrange.
+- **Moving the window** — in borderless mode, drag the top strip of the window to move it; drag the bottom-right corner to resize it.
 - **Per-module edit** — hover a module to reveal a small button at its top-right; click it for that module's colors, options, bold/italic, remove.
 - **Resizing** — drag a module's bottom-right corner (a handle appears on hover) to change its grid span; drag its body to move it between cells. Grid columns/rows are adjustable in the settings popup.
 - **Settings (gear)** — hover the top-right corner for the gear button. Popup includes audio source + file browser, **sensitivity** slider (scales all spectrum-based modules — raise it if bars/spectrogram look flat), **window mode** (borderless / fullscreen / movable windowed, applied live), fonts folder, background image path, theme, grid size, and color overrides. Override precedence: **Main (whole program) > All Modules > module-specific > theme** — Main and All Modules overwrite any per-module color picks.

@@ -134,6 +134,7 @@ def main():
     r.audio_status = ""
     r.browse_open = False
     r.browse_folder = "."
+    r.win = None
     r.screen = pygame.display.get_surface()
     r.rebuild_modules()
     r.runtime.bpm = 128
@@ -203,12 +204,11 @@ def main():
     ws = settings_widgets(r, 20, 50, 440)
     assert len(ws) >= 11, "file browser submenu should add widgets"
     r.browse_open = False
-    assert "audio" in r.config.data and r.config.data["audio"]["mode"] == "mic"
-    r.set_audio_mode  # bound method exists
+    assert "audio" in r.config.data and r.config.data["audio"]["mode"] == "system"
     r.config.data["audio"]["path"] = ""
     from slopsualizer.audio_engine import engine_from_config
     eng3 = engine_from_config(r.config)
-    assert eng3.mode == "mic"
+    assert eng3.mode == "system", "desktop audio should be the default source"
     r.popup = {"kind": "module", "spec": default_spec("bars")}
     ws = module_widgets(r, 20, 50, 440, r.popup["spec"])
     assert len(ws) >= 3
