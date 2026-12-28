@@ -65,7 +65,11 @@ def main():
     grid2["_modules"] = cfg.modules
     r.rects = compute_rects(grid2, 320, 180)
     r.modules = [(REGISTRY[m["type"]](m), rect) for m, rect in zip(cfg.modules, r.rects)]
-    ctx = SimpleNamespace(config=cfg, engine=engine2, title_text="smoke", get_font=r.get_font)
+    from slopsualizer.runtime import RuntimeState as RS
+    r.runtime = RS(120)
+    r.hud_buttons = []
+    ctx = SimpleNamespace(config=cfg, engine=engine2, title_text="smoke", get_font=r.get_font,
+                          resolve_color=r.resolve_color, runtime=r.runtime, hud_buttons=r.hud_buttons)
     for _ in range(5):
         for module, rect in r.modules:
             module.update(1 / 60, engine2, ctx)
@@ -102,6 +106,73 @@ def main():
     eng._push(np.sin(np.linspace(0, 50, 4096)).astype(np.float32))
     assert eng.get_waveform(100).std() > 0
     eng.loop = True
+
+    from slopsualizer.modules import REGISTRY as REG2, LABELS, default_spec
+    from slopsualizer.runtime import RuntimeState
+    pygame.init()
+    pygame.display.set_mode((800, 600), pygame.NOFRAME)
+    from slopsualizer.renderer import Renderer
+    r = Renderer.__new__(Renderer)
+    r.config = cfg
+    r.engine = eng
+    r.title_text = "smoke"
+    r.config_path = "config.json"
+    r.runtime = RuntimeState(128)
+    r.fonts = {}
+    r.font_files = []
+    r.background = None
+    r.mouse = (0, 0)
+    r.hover_index = None
+    r.shelf_open = False
+    r.shelf_anim = 0.0
+    r.drag = None
+    r.popup = None
+    r.popup_widgets = []
+    r.popup_close_rect = None
+    r.hud_buttons = []
+    r.gear_hover = 0.0
+    r.screen = pygame.display.get_surface()
+    r.rebuild_modules()
+    r.runtime.bpm = 128
+    assert 0.0 <= r.runtime.beat_phase() < 1.0
+    r.runtime.overrides["main"] = "#ff0000"
+    assert r.resolve_color({"color": "#00ff00"}, "color", "accent") == (255, 0, 0), "main override must win"
+    r.runtime.overrides["main"] = ""
+    r.runtime.overrides["all_modules"] = "#0000ff"
+    assert r.resolve_color({"color": "#00ff00"}, "color", "accent") == (0, 0, 255), "all_modules must beat module color"
+    r.runtime.overrides["all_modules"] = ""
+    assert r.resolve_color({"color": "#00ff00"}, "color", "accent") == (0, 255, 0)
+    assert r.resolve_color({}, "color", "accent") == cfg.resolve_color("accent")
+    for mtype in REG2:
+        spec = default_spec(mtype)
+        spec["cell"] = {"col": 0, "row": 0, "col_span": 1, "row_span": 1}
+        mod = REG2[mtype](spec)
+        grid = dict(cfg.grid)
+        grid["_modules"] = [spec]
+        rects = compute_rects(grid, 400, 300)
+        ctx = SimpleNamespace(config=cfg, engine=eng, title_text="smoke",
+                              get_font=r.get_font, resolve_color=r.resolve_color,
+                              runtime=r.runtime, hud_buttons=r.hud_buttons)
+        layer = pygame.Surface((400, 300), pygame.SRCALPHA)
+        mod.update(1 / 60, eng, ctx)
+        mod.draw(layer, (0, 0, 400, 300), ctx)
+        if hasattr(mod, "draw_hud"):
+            mod.draw_hud(pygame.display.get_surface(), (0, 0, 400, 300), ctx)
+        assert len(LABELS[mtype]) > 0
+    col, row = r.cell_at(30, 30)
+    assert (col, row) == (0, 0)
+    col, row = r.cell_at(799, 599)
+    assert (col, row) == (cfg.grid["cols"] - 1, cfg.grid["rows"] - 1)
+    r.popup = {"kind": "settings"}
+    from slopsualizer.popups import settings_widgets, module_widgets
+    ws = settings_widgets(r, 20, 50, 440)
+    assert len(ws) >= 8
+    r.popup = {"kind": "module", "spec": default_spec("bars")}
+    ws = module_widgets(r, 20, 50, 440, r.popup["spec"])
+    assert len(ws) >= 3
+    r.close_popup()
+    assert r.popup is None
+    pygame.quit()
     print("SMOKE TEST PASSED")
 
 

@@ -1,19 +1,28 @@
+import json
+import math
 import os
 from types import SimpleNamespace
 
 import pygame
 
-from .anim import ease_out_back, stagger_progress
+from .anim import ease_out_back, ease_out_cubic, stagger_progress
 from .config import Config
 from .layout import compute_rects
-from .modules import REGISTRY
+from .modules import REGISTRY, LABELS, default_spec
+from .popups import settings_widgets, module_widgets
+from .runtime import RuntimeState
+
+UI_FONT = os.path.join(os.path.dirname(__file__), "..", "assets", "fonts", "DejaVuSansMono.ttf")
 
 
 class Renderer:
-    def __init__(self, config: Config, engine, title_text=""):
+    def __init__(self, config: Config, engine, title_text="", config_path=None):
         self.config = config
         self.engine = engine
         self.title_text = title_text
+        self.config_path = config_path or "config.json"
+        self.runtime = RuntimeState(config.data.get("bpm", 120))
+        self.runtime.overrides.update(config.overrides)
         pygame.init()
         pygame.display.init()
         self.screen = pygame.display.set_mode(
@@ -25,13 +34,25 @@ class Renderer:
         self.fonts = {}
         self.font_files = self._scan_fonts(config.fonts_dir)
         self.background = self._load_background(config.background_image)
-        grid = dict(config.grid)
-        grid["_modules"] = [m for m in config.modules if m.get("enabled", True)]
-        self.rects = compute_rects(grid, config.window["width"], config.window["height"])
+        self.rebuild_modules()
+        self.mouse = (0, 0)
+        self.hover_index = None
+        self.shelf_open = False
+        self.shelf_anim = 0.0
+        self.drag = None
+        self.popup = None
+        self.popup_widgets = []
+        self.popup_close_rect = None
+        self.hud_buttons = []
+        self.gear_hover = 0.0
+
+    def rebuild_modules(self):
+        grid = dict(self.config.grid)
+        grid["_modules"] = [m for m in self.config.modules if m.get("enabled", True)]
+        self.rects = compute_rects(grid, self.config.window["width"], self.config.window["height"])
+        self.module_specs = grid["_modules"]
         self.modules = []
-        for spec, rect in zip(grid["_modules"], self.rects):
-            if not spec.get("enabled", True):
-                continue
+        for spec, rect in zip(self.module_specs, self.rects):
             cls = REGISTRY.get(spec["type"])
             if cls is not None:
                 self.modules.append((cls(spec), rect))
@@ -44,18 +65,42 @@ class Renderer:
                     found.append(os.path.join(fonts_dir, name))
         return found
 
-    def get_font(self, size):
-        if size not in self.fonts:
+    def get_font(self, size, bold=False, italic=False):
+        key = (size, bold, italic)
+        if key not in self.fonts:
             path = None
             theme_font = self.config.theme.font
             if theme_font:
                 candidate = os.path.join(self.config.fonts_dir, theme_font)
                 if os.path.exists(candidate):
                     path = candidate
-            if path is None and self.font_files:
-                path = self.font_files[0]
-            self.fonts[size] = pygame.font.Font(path, size) if path else pygame.font.Font(None, size)
-        return self.fonts[size]
+            if path is None:
+                bundled = [f for f in self.font_files if "DejaVuSansMono.ttf" in f]
+                others = [f for f in self.font_files if f not in bundled]
+                pool = others or bundled or ([UI_FONT] if os.path.exists(UI_FONT) else [])
+                path = pool[0] if pool else None
+            font = pygame.font.Font(path, size) if path else pygame.font.Font(None, size)
+            font.set_bold(bold)
+            font.set_italic(italic)
+            self.fonts[key] = font
+        return self.fonts[key]
+
+    def ui_font(self, size):
+        key = ("ui", size)
+        if key not in self.fonts:
+            self.fonts[key] = pygame.font.Font(UI_FONT if os.path.exists(UI_FONT) else None, size)
+        return self.fonts[key]
+
+    def resolve_color(self, spec, key, fallback=None):
+        main = self.runtime.overrides.get("main", "")
+        if main:
+            return self.config.resolve_color(main)
+        all_mod = self.runtime.overrides.get("all_modules", "")
+        if all_mod:
+            return self.config.resolve_color(all_mod)
+        if spec is not None and spec.get(key):
+            return self.config.resolve_color(spec[key])
+        return self.config.resolve_color(fallback if fallback else key)
 
     def _load_background(self, path):
         if path and os.path.exists(path):
@@ -63,23 +108,83 @@ class Renderer:
             return pygame.transform.smoothscale(image, self.screen.get_size())
         return None
 
+    def reload_background(self):
+        self.background = self._load_background(self.config.background_image)
+
+    def set_theme(self, name):
+        from .theme import get_theme
+        self.config.data["theme"] = name
+        overrides = self.config.data.get("theme_overrides", {})
+        theme = get_theme(name)
+        for k, v in overrides.items():
+            if hasattr(theme, k):
+                setattr(theme, k, v)
+        self.config.theme = theme
+
+    def set_override(self, key, value):
+        self.runtime.overrides[key] = value
+        self.config.data.setdefault("overrides", {})[key] = value
+
+    def save_config(self):
+        with open(self.config_path, "w", encoding="utf-8") as fh:
+            json.dump(self.config.data, fh, indent=2)
+
+    def close_popup(self):
+        self.popup = None
+
+    def remove_module(self, spec):
+        if spec in self.config.modules:
+            self.config.modules.remove(spec)
+        self.close_popup()
+        self.rebuild_modules()
+
+    def cell_at(self, mx, my):
+        grid = self.config.grid
+        margin, gap = grid["margin"], grid["gap"]
+        w, h = self.screen.get_size()
+        inner_w = w - 2 * margin - (grid["cols"] - 1) * gap
+        inner_h = h - 2 * margin - (grid["rows"] - 1) * gap
+        cw, ch = inner_w / grid["cols"], inner_h / grid["rows"]
+        col = int((mx - margin) // (cw + gap))
+        row = int((my - margin) // (ch + gap))
+        return max(0, min(grid["cols"] - 1, col)), max(0, min(grid["rows"] - 1, row))
+
     def run(self):
-        ctx = SimpleNamespace(config=self.config, engine=self.engine,
-                              title_text=self.title_text, get_font=self.get_font)
+        ctx = SimpleNamespace(
+            config=self.config, engine=self.engine, title_text=self.title_text,
+            get_font=self.get_font, resolve_color=self.resolve_color,
+            runtime=self.runtime, hud_buttons=self.hud_buttons,
+        )
         running = True
         start_ticks = pygame.time.get_ticks()
         while running:
             dt = self.clock.tick(self.config.window.get("fps", 60)) / 1000.0
-            elapsed = (pygame.time.get_ticks() - start_ticks) / 1000.0
+            self.mouse = pygame.mouse.get_pos()
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     running = False
-                elif event.type == pygame.KEYDOWN and event.key in (pygame.K_ESCAPE, pygame.K_q):
-                    running = False
+                elif event.type == pygame.KEYDOWN:
+                    if event.key in (pygame.K_ESCAPE, pygame.K_q):
+                        if self.popup is not None:
+                            self.close_popup()
+                        else:
+                            running = False
+                elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                    if not self._click(event.pos):
+                        self._module_press(event.pos)
+                elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
+                    self._drop(event.pos)
+                if self.popup is not None:
+                    for w in self.popup_widgets:
+                        if w.handle(event):
+                            break
+            self._update_hover()
+            elapsed = (pygame.time.get_ticks() - start_ticks) / 1000.0
             if self.background is not None:
                 self.screen.blit(self.background, (0, 0))
             else:
-                self.screen.fill(self.config.resolve_color("background"))
+                self.screen.fill(self.resolve_color(None, "background", "background"))
+            self.hud_buttons.clear()
             for i, (module, rect) in enumerate(self.modules):
                 module.update(dt, self.engine, ctx)
                 x, y, w, h = rect
@@ -95,5 +200,163 @@ class Renderer:
                     scaled = pygame.transform.smoothscale(layer, (sw, sh))
                     scaled.set_alpha(alpha)
                     self.screen.blit(scaled, (x + (w - sw) // 2, y + (h - sh) // 2))
+            self._draw_hud(ctx)
+            if self.popup is not None:
+                self._draw_popup(ctx)
             pygame.display.flip()
         pygame.quit()
+
+    def _update_hover(self):
+        self.hover_index = None
+        if self.popup is not None or self.drag is not None:
+            return
+        for i, (module, rect) in enumerate(self.modules):
+            if pygame.Rect(rect).collidepoint(self.mouse):
+                self.hover_index = i
+                return
+
+    def _click(self, pos):
+        if self.popup is not None:
+            if self.popup_close_rect is not None and self.popup_close_rect.collidepoint(pos):
+                self.close_popup()
+            return True
+        for rect, cb in self.hud_buttons:
+            if rect.collidepoint(pos):
+                cb()
+                return True
+        gear = pygame.Rect(self.screen.get_width() - 52, 8, 36, 36)
+        near_gear = gear.inflate(40, 40).collidepoint(pos)
+        if near_gear and gear.collidepoint(pos):
+            self.popup = {"kind": "settings"}
+            return True
+        if self._shelf_tab_rect().collidepoint(pos):
+            self.shelf_open = not self.shelf_open
+            return True
+        if self.shelf_open and self._shelf_rect().collidepoint(pos):
+            for i, mtype in enumerate(REGISTRY.keys()):
+                r = self._shelf_item_rect(i)
+                if r.collidepoint(pos):
+                    self.drag = {"kind": "new", "type": mtype}
+                    return True
+            return True
+        return False
+
+    def _module_press(self, pos):
+        if self.hover_index is None:
+            return
+        rect = self.rects[self.hover_index]
+        edit = pygame.Rect(rect[0] + rect[2] - 30, rect[1] + 8, 24, 24)
+        if edit.collidepoint(pos):
+            self.popup = {"kind": "module", "spec": self.module_specs[self.hover_index]}
+            return
+        self.drag = {"kind": "move", "index": self.hover_index}
+
+    def _drop(self, pos):
+        if self.drag is None:
+            return
+        drag, self.drag = self.drag, None
+        w, h = self.screen.get_size()
+        if 0 <= pos[0] <= w and 0 <= pos[1] <= h - 90 or drag["kind"] == "move":
+            col, row = self.cell_at(*pos)
+            if drag["kind"] == "new":
+                spec = default_spec(drag["type"])
+                spec["cell"] = {"col": col, "row": row, "col_span": 1, "row_span": 1}
+                self.config.modules.append(spec)
+                self.rebuild_modules()
+            else:
+                spec = self.module_specs[drag["index"]]
+                spec["cell"]["col"], spec["cell"]["row"] = col, row
+                self.rebuild_modules()
+
+    def _shelf_rect(self):
+        w, h = self.screen.get_size()
+        sh = int(90 * ease_out_cubic(self.shelf_anim))
+        return pygame.Rect(0, h - sh, w, sh)
+
+    def _shelf_tab_rect(self):
+        w, h = self.screen.get_size()
+        return pygame.Rect(w // 2 - 70, h - 26, 140, 26)
+
+    def _shelf_item_rect(self, i):
+        r = self._shelf_rect()
+        return pygame.Rect(16 + i * 118, r.bottom - 66, 108, 52)
+
+    def _draw_hud(self, ctx):
+        w, h = self.screen.get_size()
+        hot_bottom = self.mouse[1] > h - 70 or self.shelf_open
+        if hot_bottom:
+            tab = self._shelf_tab_rect()
+            pygame.draw.rect(self.screen, self.resolve_color(None, "panel", "panel"), tab, border_radius=8)
+            f = self.ui_font(18)
+            t = f.render("+ modules" if not self.shelf_open else "close", True, self.resolve_color(None, "text", "text"))
+            self.screen.blit(t, (tab.centerx - t.get_width() // 2, tab.centery - t.get_height() // 2))
+        self.shelf_anim += ((1.0 if self.shelf_open else 0.0) - self.shelf_anim) * 0.2
+        if self.shelf_anim > 0.02:
+            r = self._shelf_rect()
+            pygame.draw.rect(self.screen, self.resolve_color(None, "panel", "panel"), r)
+            pygame.draw.line(self.screen, self.resolve_color(None, "accent", "accent"), r.topleft, r.topright, 2)
+            for i, (mtype, cls) in enumerate(REGISTRY.items()):
+                ir = self._shelf_item_rect(i)
+                pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"), ir, width=1, border_radius=8)
+                f = self.ui_font(15)
+                label = LABELS.get(mtype, mtype)
+                t = f.render(label, True, self.resolve_color(None, "text", "text"))
+                self.screen.blit(t, (ir.centerx - t.get_width() // 2, ir.centery - t.get_height() // 2))
+        gear = pygame.Rect(w - 52, 8, 36, 36)
+        self.gear_hover += ((1.0 if gear.inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.gear_hover) * 0.25
+        if self.gear_hover > 0.05:
+            a = int(255 * min(1.0, self.gear_hover * 1.6))
+            col = self.resolve_color(None, "text", "text")
+            surf = pygame.Surface((36, 36), pygame.SRCALPHA)
+            pygame.draw.circle(surf, (*col, a), (18, 18), 10, width=3)
+            for k in range(8):
+                ang = k * 3.14159 / 4
+                pygame.draw.line(surf, (*col, a),
+                                 (18 + 10 * math.cos(ang), 18 + 10 * math.sin(ang)),
+                                 (18 + 14 * math.cos(ang), 18 + 14 * math.sin(ang)), 3)
+            self.screen.blit(surf, gear.topleft)
+        if self.hover_index is not None and self.popup is None:
+            rect = self.rects[self.hover_index]
+            edit = pygame.Rect(rect[0] + rect[2] - 30, rect[1] + 8, 24, 24)
+            pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"), edit, border_radius=6)
+            f = self.ui_font(16)
+            t = f.render("~", True, self.resolve_color(None, "background", "#000000"))
+            self.screen.blit(t, (edit.centerx - t.get_width() // 2, edit.centery - t.get_height() // 2))
+            module = self.modules[self.hover_index][0]
+            if hasattr(module, "draw_hud"):
+                module.draw_hud(self.screen, rect, ctx)
+        if self.drag is not None:
+            f = self.ui_font(18)
+            label = LABELS.get(self.drag.get("type", ""), "move")
+            t = f.render(label, True, self.resolve_color(None, "text", "text"))
+            self.screen.blit(t, (self.mouse[0] + 14, self.mouse[1] + 10))
+
+    def _draw_popup(self, ctx):
+        w, h = self.screen.get_size()
+        overlay = pygame.Surface((w, h), pygame.SRCALPHA)
+        overlay.fill((0, 0, 0, 140))
+        self.screen.blit(overlay, (0, 0))
+        pw, ph = 480, 560
+        px, py = (w - pw) // 2, (h - ph) // 2
+        colors = {
+            "bg": (24, 24, 32), "panel": (24, 24, 32), "panel2": (38, 38, 50),
+            "text": self.resolve_color(None, "text", "text"),
+            "muted": (154, 154, 173), "accent": self.resolve_color(None, "accent", "accent"),
+        }
+        pygame.draw.rect(self.screen, colors["panel2"], (px, py, pw, ph), border_radius=16)
+        pygame.draw.rect(self.screen, colors["accent"], (px, py, pw, ph), width=1, border_radius=16)
+        f = self.ui_font(24)
+        title = "Settings" if self.popup["kind"] == "settings" else "Module: " + LABELS.get(self.popup["spec"]["type"], "")
+        self.screen.blit(f.render(title, True, colors["text"]), (px + 20, py + 14))
+        close = pygame.Rect(px + pw - 36, py + 12, 26, 26)
+        pygame.draw.rect(self.screen, colors["accent"], close, border_radius=6)
+        t = f.render("x", True, colors["bg"])
+        self.screen.blit(t, (close.centerx - t.get_width() // 2, close.centery - t.get_height() // 2))
+        self.popup_close_rect = close
+        if self.popup["kind"] == "settings":
+            self.popup_widgets = settings_widgets(self, px + 20, py + 50, pw - 40)
+        else:
+            self.popup_widgets = module_widgets(self, px + 20, py + 50, pw - 40, self.popup["spec"])
+        for widget in self.popup_widgets:
+            widget.update(1 / 60, self.mouse)
+            widget.draw(self.screen, None, colors)

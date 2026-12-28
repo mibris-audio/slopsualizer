@@ -15,17 +15,11 @@ class SpectrogramModule(Module):
         self.history.append(engine.get_spectrum(self.bins))
 
     def draw(self, surface, rect, ctx):
-        cfg = ctx.config
-        theme = cfg.theme
+        self.draw_panel(surface, rect, ctx)
         x, y, w, h = rect
-        radius = theme.corner_radius_for(w, h)
-        panel = pygame.Surface((w, h), pygame.SRCALPHA)
-        pygame.draw.rect(panel, (*cfg.resolve_color("panel"), theme.panel_alpha),
-                         panel.get_rect(), border_radius=radius)
-        surface.blit(panel, (x, y))
-        c1 = cfg.resolve_color(self.spec.get("color", "accent2"))
-        c2 = cfg.resolve_color(self.spec.get("color2", "accent"))
-        pad = max(12, radius // 2)
+        c1 = ctx.resolve_color(self.spec, "color", "accent2")
+        c2 = ctx.resolve_color(self.spec, "color2", "accent")
+        pad = max(12, ctx.config.theme.corner_radius_for(w, h) // 2)
         inner_w = w - 2 * pad
         inner_h = h - 2 * pad
         cols = min(len(self.history), inner_w)
