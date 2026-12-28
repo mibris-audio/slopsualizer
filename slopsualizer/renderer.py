@@ -93,6 +93,9 @@ class Renderer:
     def fit_modules(self):
         grid = self.config.grid
         for spec in self.config.modules:
+            if spec.get("type") == "anchor":
+                spec["cell"]["col_span"] = 1
+                spec["cell"]["row_span"] = 1
             cell = spec["cell"]
             cell["col"] = max(0, min(grid["cols"] - 1, cell["col"]))
             cell["row"] = max(0, min(grid["rows"] - 1, cell["row"]))
@@ -509,7 +512,7 @@ class Renderer:
         corners = {"tl": (rect[0], rect[1]), "tr": (rect[0] + rect[2], rect[1]),
                    "bl": (rect[0], rect[1] + rect[3]), "br": (rect[0] + rect[2], rect[1] + rect[3])}
         for name, (cx, cy) in corners.items():
-            if abs(pos[0] - cx) <= 16 and abs(pos[1] - cy) <= 16:
+            if abs(pos[0] - cx) <= 24 and abs(pos[1] - cy) <= 24:
                 return name
         return None
 
@@ -533,6 +536,9 @@ class Renderer:
         new["row"] = max(0, min(grid["rows"] - 1, new["row"]))
         new["col_span"] = max(1, min(grid["cols"] - new["col"], new["col_span"]))
         new["row_span"] = max(1, min(grid["rows"] - new["row"], new["row_span"]))
+        if spec.get("type") == "anchor":
+            new["col_span"] = 1
+            new["row_span"] = 1
         return new
 
     def _cells_overlap(self, a, b):
@@ -711,14 +717,15 @@ class Renderer:
                                 [(w - 4, h - 20), (w - 4, h - 4), (w - 20, h - 4)])
         if self.hover_index is not None and self.popup is None:
             rect = self.rects[self.hover_index]
-            corner = self._resize_corner(rect, self.mouse)
-            if corner is not None:
-                cx = rect[0] if corner[0] == "l" else rect[0] + rect[2]
-                cy = rect[1] if corner[1] == "t" else rect[1] + rect[3]
-                sx = -1 if corner[0] == "l" else 1
-                sy = -1 if corner[1] == "t" else 1
-                pygame.draw.polygon(self.screen, self.resolve_color(None, "accent", "accent"),
-                                    [(cx, cy), (cx + 14 * sx, cy), (cx, cy + 14 * sy)])
+            for cn, (cx, cy) in {"tl": (rect[0], rect[1]), "tr": (rect[0] + rect[2], rect[1]),
+                                 "bl": (rect[0], rect[1] + rect[3]), "br": (rect[0] + rect[2], rect[1] + rect[3])}.items():
+                sx = -1 if cn[0] == "l" else 1
+                sy = -1 if cn[1] == "t" else 1
+                active = self._resize_corner(rect, self.mouse) == cn
+                col = self.resolve_color(None, "accent", "accent")
+                pygame.draw.polygon(self.screen, col,
+                                    [(cx, cy), (cx + (18 if active else 11) * sx, cy),
+                                     (cx, cy + (18 if active else 11) * sy)])
             edit = pygame.Rect(rect[0] + rect[2] - 30, rect[1] + 8, 24, 24)
             pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"), edit, border_radius=6)
             f = self.ui_font(16)

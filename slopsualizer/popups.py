@@ -15,7 +15,7 @@ NUMERIC_FIELDS = {
 BOOL_FIELDS = {"bold", "italic", "enabled"}
 STR_FIELDS = {"align": ["center", "left", "right"],
               "shape": ["theme", "squircle", "circle", "sharp", "hexagon", "triangle", "diamond", "star", "cube"],
-              "shape3d": ["cube", "sphere", "pyramid", "torus"],
+              "mode": ["wave", "pulse", "spectrum"],
               "effect": ["none", "pulse", "gradient", "blink"]}
 TEXT_FIELDS = {"text"}
 
@@ -107,16 +107,20 @@ def settings_widgets(renderer, x, y, w):
 
 def module_widgets(renderer, x, y, w, spec):
     widgets = []
+    if spec.get("type") == "cable":
+        anchors = [m for m in renderer.config.modules if m.get("type") == "anchor"]
+        enabled = [m for m in anchors if m.get("enabled", True)]
+        if len(enabled) >= 2:
+            msg = f"connected to {len(enabled)} anchors (nearest 2) - check the other module"
+        elif len(anchors) > len(enabled):
+            msg = "an anchor is disabled - check the other module"
+        else:
+            msg = "place 2 'Cable anchor' modules on the grid to connect"
+        widgets.append(Label(x, y + 4, w, msg, size=15, color_key="accent"))
     for key, value in spec.items():
         if key in ("type", "cell", "panel_alpha"):
             continue
-        if key == "anchor2":
-            grid = renderer.config.grid
-            widgets.append(Slider(x, y + 24 + len(widgets) * 54, w, "anchor2 col", 0, grid["cols"] - 1,
-                                  value["col"], lambda v: value.__setitem__("col", int(v))))
-            widgets.append(Slider(x, y + 24 + (len(widgets) + 1) * 54, w, "anchor2 row", 0, grid["rows"] - 1,
-                                  value["row"], lambda v: value.__setitem__("row", int(v))))
-            continue
+
         cy = y + 24 + len(widgets) * 54
         if key in BOOL_FIELDS:
             widgets.append(Toggle(x, cy, w, key, bool(value), lambda v, k=key: spec.__setitem__(k, v)))
