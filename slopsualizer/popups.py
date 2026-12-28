@@ -10,12 +10,12 @@ NUMERIC_FIELDS = {
     "cols": (4, 48), "rows": (2, 24), "inner": (0.05, 0.45), "outer": (0.2, 0.49),
     "radius": (0.1, 0.45), "trail": (0.0, 1.0), "beats": (2, 8), "swing": (0.0, 1.0),
     "lift": (0.0, 1.0), "spread": (0.1, 0.5), "speed": (10.0, 300.0), "amplitude": (0.05, 0.5),
-    "waves": (1.0, 6.0), "echoes": (2, 8), "tilt": (0.0, 1.2), "depth": (0.01, 0.12), 
+    "waves": (1.0, 6.0), "echoes": (2, 8), "tilt": (0.0, 1.2), "react": (0.0, 1.5), "depth": (0.01, 0.12), 
 }
 BOOL_FIELDS = {"bold", "italic", "enabled"}
 STR_FIELDS = {"align": ["center", "left", "right"],
               "shape": ["theme", "squircle", "circle", "sharp", "hexagon", "triangle", "diamond", "star", "cube"],
-              "shape3d": ["cube", "pyramid", "octahedron"],
+              "shape3d": ["cube", "sphere", "pyramid", "octahedron"],
               "fit": ["cover", "contain", "stretch"],
               "effect": ["none", "pulse", "gradient", "blink"]}
 TEXT_FIELDS = {"text", "path"}
