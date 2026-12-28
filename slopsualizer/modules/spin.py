@@ -15,6 +15,6 @@ class SpinModule(Module):
         d = min(w, h) * float(self.spec.get("size", 0.5))
         color = ctx.resolve_color(self.spec, "color", "accent")
         layer = pygame.Surface((int(d), int(d)), pygame.SRCALPHA)
-        self.themed_shape(layer, color, (0, 0, d, d), ctx)
+        self.themed_shape(layer, color, (0, 0, d, d), ctx, shape=self.spec.get("shape", "theme"))
         rotated = pygame.transform.rotate(layer, angle)
         surface.blit(rotated, (x + w / 2 - rotated.get_width() / 2, y + h / 2 - rotated.get_height() / 2))
