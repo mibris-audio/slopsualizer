@@ -42,8 +42,8 @@ REGISTRY = {
 LABELS = {
     "oscilloscope": "Waveform scope",
     "spectrogram": "Spectrogram history",
-    "input": "Song title",
-    "title": "Song title",
+    "input": "Song title (file name)",
+    "title": "Song title (file name)",
     "label": "Custom text",
     "bars": "EQ bars",
     "spectrum_line": "Spectrum curve",

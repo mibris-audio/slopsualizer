@@ -255,6 +255,14 @@ def main():
     assert "input" in REG2 and "title" in REG2, "input module with title alias"
     assert default_spec("label")["effect"] == "none"
     assert default_spec("blink")["shape"] == "theme"
+    for text_mod in ("input", "label", "bpm"):
+        spec = default_spec(text_mod)
+        assert isinstance(spec["font_size"], int), f"{text_mod} needs an integer font_size"
+        from slopsualizer.popups import NUMERIC_FIELDS, module_widgets
+        assert "font_size" in NUMERIC_FIELDS
+    ws = module_widgets(r, 20, 50, 440, default_spec("label"))
+    slider_labels = [getattr(w, "label", "") for w in ws]
+    assert "font_size" in slider_labels, "text modules must expose a font size slider"
     r.popup = {"kind": "module", "spec": default_spec("bars")}
     ws = module_widgets(r, 20, 50, 440, r.popup["spec"])
     assert len(ws) >= 3
