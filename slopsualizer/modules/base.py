@@ -1,6 +1,49 @@
 import pygame
 
 
+def resolve_shape(ctx, spec=None):
+    shape = (spec or {}).get("shape", "theme")
+    if shape == "theme":
+        shape = ctx.config.shape_theme
+    return shape
+
+
+def shape_polygon(corner, x, y, w, h):
+    if corner == "hexagon":
+        return [(x + w * 0.25, y), (x + w * 0.75, y), (x + w, y + h / 2),
+                (x + w * 0.75, y + h), (x + w * 0.25, y + h), (x, y + h / 2)]
+    if corner == "triangle":
+        return [(x + w / 2, y), (x + w, y + h), (x, y + h)]
+    if corner == "diamond":
+        return [(x + w / 2, y), (x + w, y + h / 2), (x + w / 2, y + h), (x, y + h / 2)]
+    if corner == "star":
+        import math
+        cx, cy = x + w / 2, y + h / 2
+        pts = []
+        for i in range(10):
+            r = (min(w, h) / 2) * (1.0 if i % 2 == 0 else 0.45)
+            a = -math.pi / 2 + i * math.pi / 5
+            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+        return pts
+    return None
+
+
+def shade(color, f):
+    return tuple(max(0, min(255, int(c * f))) for c in color[:3])
+
+
+def draw_cube(surface, color, x, y, w, h):
+    s = min(w, h)
+    front = (x, y + s * 0.25, s * 0.7, s * 0.7)
+    pygame.draw.rect(surface, shade(color, 1.0), front)
+    top = [(front[0], front[1]), (front[0] + s * 0.3, front[1] - s * 0.25),
+           (front[0] + front[2] + s * 0.3, front[1] - s * 0.25), (front[0] + front[2], front[1])]
+    pygame.draw.polygon(surface, shade(color, 1.25), top)
+    side = [(front[0] + front[2], front[1]), (front[0] + front[2] + s * 0.3, front[1] - s * 0.25),
+            (front[0] + front[2] + s * 0.3, front[1] + front[3] - s * 0.25), (front[0] + front[2], front[1] + front[3])]
+    pygame.draw.polygon(surface, shade(color, 0.6), side)
+
+
 class Module:
     def __init__(self, spec):
         self.spec = spec
@@ -12,28 +55,40 @@ class Module:
         pass
 
     def draw_panel(self, surface, rect, ctx):
-        theme = ctx.config.theme
-        x, y, w, h = rect
-        radius = theme.corner_radius_for(w, h)
-        alpha = int(self.spec.get("panel_alpha", theme.panel_alpha))
+        x, y, w, h = (int(round(v)) for v in rect)
+        corner = ctx.config.shape_theme
+        alpha = int(self.spec.get("panel_alpha", ctx.config.theme.panel_alpha))
         panel = pygame.Surface((w, h), pygame.SRCALPHA)
-        pygame.draw.rect(panel, (*ctx.resolve_color(None, "panel"), alpha),
-                         panel.get_rect(), border_radius=radius)
+        color = (*ctx.resolve_color(None, "panel"), alpha)
+        poly = shape_polygon(corner, 0, 0, w, h)
+        if poly is not None:
+            pygame.draw.polygon(panel, color, poly)
+        elif corner == "circle":
+            pygame.draw.ellipse(panel, color, (0, 0, w, h))
+        else:
+            radius = 0 if corner == "sharp" else max(4, min(24, min(w, h) // 3))
+            pygame.draw.rect(panel, color, (0, 0, w, h), border_radius=radius)
         surface.blit(panel, (x, y))
-        return radius
+        return corner
 
     def themed_shape(self, surface, color, rect, ctx, radius_override=None, shape=None):
-        theme = ctx.config.theme
-        corner = shape or "theme"
-        if corner == "theme":
-            corner = theme.corner
+        corner = shape or resolve_shape(ctx, self.spec)
         x, y, w, h = (int(round(v)) for v in rect)
-        if corner == "circle":
-            pygame.draw.ellipse(surface, color, (x, y, max(1, w), max(1, h)))
+        w, h = max(1, w), max(1, h)
+        if corner == "cube":
+            draw_cube(surface, color, x, y, w, h)
             return
-        radius = radius_override if radius_override is not None else theme.corner_radius_for(w, h)
-        if corner == "sharp":
+        poly = shape_polygon(corner, x, y, w, h)
+        if poly is not None:
+            pygame.draw.polygon(surface, color, poly)
+            return
+        if corner == "circle":
+            pygame.draw.ellipse(surface, color, (x, y, w, h))
+            return
+        if radius_override is not None:
+            radius = int(radius_override)
+        elif corner == "sharp":
             radius = 0
-        elif corner == "squircle":
-            radius = max(4, min(theme.corner_radius, min(w, h) // 3))
-        pygame.draw.rect(surface, color, (x, y, max(1, w), max(1, h)), border_radius=int(radius))
+        else:
+            radius = max(4, min(24, min(w, h) // 3))
+        pygame.draw.rect(surface, color, (x, y, w, h), border_radius=radius)

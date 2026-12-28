@@ -13,7 +13,7 @@ class MirrorScopeModule(Module):
         wave = ctx.engine.get_waveform(min(w, 2048))
         if wave.size < 2:
             return
-        pad = max(12, ctx.config.theme.corner_radius_for(w, h) // 2)
+        pad = max(12, min(24, min(w, h) // 4))
         inner_w = w - 2 * pad
         inner_h = h - 2 * pad
         steps = np.linspace(0, wave.size - 1, inner_w).astype(int)

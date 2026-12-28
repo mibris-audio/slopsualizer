@@ -38,7 +38,7 @@ Chosen live in the settings popup (top-right **gear** → audio source) or in `-
 
 ## Modules
 
-Drag modules from the bottom shelf onto the grid. Shelf names: **Waveform scope**, **Spectrogram history**, **Song title (file name)**, **Custom text** (BPM-bound effects: pulse / gradient / blink), **EQ bars**, **Spectrum curve**, **Spectrum markers**, **Waveform markers**, **Mirrored scope**, **Radial EQ**, **Dot matrix EQ**, **VU meter**, **BPM display**, **BPM tapper** (hover → TAP in rhythm to set the BPM), **Beat blink**, **Beat pulse**, **Beat spinner**, **Beat ring**, **Orbiting dot**. All beat-flavored modules follow the global BPM and freeze when paused.
+Drag modules from the bottom shelf onto the grid (the shelf has a **search bar** and scrolls). 38 modules: **Waveform scope**, **Spectrogram history**, **Song title (file name)**, **Custom text** (BPM-bound effects: pulse / gradient / blink), **EQ bars**, **Spectrum curve**, **Spectrum markers**, **Waveform markers**, **Mirrored scope**, **Radial EQ**, **Dot matrix EQ**, **VU meter**, **Filled scope**, **Spectrum area**, **Waterfall**, **Peak-hold bars**, **Wave history**, **Bass orb**, **BPM display**, **BPM tapper** (hover → TAP in rhythm to set the BPM), **Beat blink**, **Beat pulse**, **Beat spinner**, **Beat ring**, **Double ring**, **Orbiting dot**, **Beat flash**, **Metronome**, **Beat dots**, **Bar progress**, **Spinning cross**, **Bouncing shape**, **Strobe flash**, **Scrolling text**, **Wave text**, **Echo text**, **3D dot matrix** (spinning cube/sphere/pyramid/torus point clouds, 2-color depth gradient). All beat-flavored modules follow the global BPM and freeze when paused.
 
 Per-module popup (hover a module → small button at its top-right): colors, all type-specific options, bold/italic and font size on text modules, **panel alpha** (box transparency), **shape** (theme / squircle / circle / sharp) on shape modules, remove.
 
@@ -46,7 +46,7 @@ Per-module popup (hover a module → small button at its top-right): colors, all
 
 The display stays clean until you hover:
 
-- **Bottom shelf** — `+ modules` tab, scrollable with the mouse wheel, drag onto grid cells; drag modules between cells; bottom-right corner drag resizes with a live `cols × rows` preview; overlapping moves are refused with a red pulse.
+- **Bottom shelf** — `+ modules` tab, scrollable with the mouse wheel, drag onto grid cells; drag modules between cells; dragging any of the four corners resizes with a live `cols × rows` preview; overlapping moves are refused with a red pulse.
 - **Top-left** — pause/play button freezing the beat clock for all BPM modules.
 - **Top-right** — gear (settings) and X (quit).
 - **Window** — borderless (default): drag the top strip to move, the bottom-right corner to resize. Settings also allow fullscreen, a movable windowed mode, and a resolution picker (1920×1080 default on a 16×9 grid, so cells are square).
@@ -54,7 +54,7 @@ The display stays clean until you hover:
 
 ## Config GUI
 
-`python -m slopsualizer --configure` opens an editor with a live animated preview: window/grid, audio, theme and corner style, colors, background image, fonts, and full module editing. `Save` writes the config, `Run` launches the visualizer.
+`python -m slopsualizer --configure` opens an editor with a live animated preview: window/grid, audio, color theme and shape theme, colors, background image, fonts, and full module editing. `Save` writes the config, `Run` launches the visualizer.
 
 ## Fonts
 
@@ -64,7 +64,8 @@ Drop `.ttf`/`.otf` files into **`assets/fonts/`** (path editable in config and s
 
 Copy `config.default.json` to `config.json` and edit:
 
-- `theme`: `neon-dark` (default, purple accent), `paper-light`, `mono-sharp`, `soft-circle` — colors + corner language (`squircle` / `circle` / `sharp`); override single fields via `theme_overrides`.
+- `theme`: color preset — `neon-dark` (default, purple accent), `paper-light`, `mono-sharp`, `soft-circle`, `sunset`, `ocean`, `amber-retro`, `forest`, `rose`; override single fields via `theme_overrides`.
+- `shape_theme`: the shape language, independent of colors — `squircle` (default), `circle`, `sharp`, `hexagon`, `triangle`.
 - `window` / `window_mode` / `grid` (cols, rows, gap, margin) / `sensitivity` / `auto_fit`.
 - `audio`: `mode` (`system` / `mic` / `file`), `path`, `loop`, `device` / `device_name`.
 - `background_image`, `fonts_dir`, `overrides` (`main`, `all_modules`).

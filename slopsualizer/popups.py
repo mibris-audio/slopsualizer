@@ -2,18 +2,21 @@ import os
 
 from .gui.widgets import Button, ColorInput, Dropdown, Label, Slider, TextInput, Toggle, rgb_to_hex
 from .modules import LABELS
-from .theme import THEMES
+from .theme import THEMES, SHAPE_THEMES
 
 NUMERIC_FIELDS = {
     "line_width": (1, 12), "bins": (16, 128), "bars": (4, 128), "length": (0.1, 1.0),
     "dots": (4, 64), "dot_size": (3, 40), "font_size": (12, 200), "size": (0.1, 0.95),
     "duty": (0.05, 0.9), "amount": (0.0, 2.0), "decay": (1.0, 12.0), "turns_per_beat": (0.1, 4.0),
     "cols": (4, 48), "rows": (2, 24), "inner": (0.05, 0.45), "outer": (0.2, 0.49),
-    "radius": (0.1, 0.45), "trail": (0.0, 1.0),
+    "radius": (0.1, 0.45), "trail": (0.0, 1.0), "beats": (2, 8), "swing": (0.0, 1.0),
+    "lift": (0.0, 1.0), "spread": (0.1, 0.5), "speed": (10.0, 300.0), "amplitude": (0.05, 0.5),
+    "waves": (1.0, 6.0), "echoes": (2, 8), "tilt": (0.0, 1.2),
 }
 BOOL_FIELDS = {"bold", "italic", "enabled"}
 STR_FIELDS = {"align": ["center", "left", "right"],
-              "shape": ["theme", "squircle", "circle", "sharp"],
+              "shape": ["theme", "squircle", "circle", "sharp", "hexagon", "triangle", "diamond", "star", "cube"],
+              "shape3d": ["cube", "sphere", "pyramid", "torus"],
               "effect": ["none", "pulse", "gradient", "blink"]}
 TEXT_FIELDS = {"text"}
 
@@ -63,33 +66,37 @@ def settings_widgets(renderer, x, y, w):
                             resolutions.index(current_res), renderer.set_resolution))
 
     theme_names = list(THEMES.keys())
-    widgets.append(Dropdown(rx, y + 24, col_w, "theme", theme_names,
+    widgets.append(Dropdown(rx, y + 24, col_w, "color theme", theme_names,
                             theme_names.index(data.get("theme", "neon-dark")),
                             lambda v: renderer.set_theme(v)))
-    widgets.append(TextInput(rx, y + 78, col_w, "fonts folder (drop .ttf/.otf here)",
+    shape = data.get("shape_theme", "squircle")
+    widgets.append(Dropdown(rx, y + 78, col_w, "shape theme", SHAPE_THEMES,
+                            SHAPE_THEMES.index(shape) if shape in SHAPE_THEMES else 0,
+                            lambda v: renderer.set_shape_theme(v)))
+    widgets.append(TextInput(rx, y + 132, col_w, "fonts folder (drop .ttf/.otf here)",
                              data.get("fonts_dir", "assets/fonts"),
                              lambda v: data.__setitem__("fonts_dir", v)))
-    widgets.append(TextInput(rx, y + 132, col_w, "background image path",
+    widgets.append(TextInput(rx, y + 186, col_w, "background image path",
                              data.get("background_image", ""),
                              lambda v: (data.__setitem__("background_image", v), renderer.reload_background())))
-    widgets.append(ColorInput(rx, y + 186, col_w, "MAIN override (whole program)",
+    widgets.append(ColorInput(rx, y + 240, col_w, "MAIN override (whole program)",
                               data.get("overrides", {}).get("main", ""),
                               lambda v: renderer.set_override("main", v)))
-    widgets.append(ColorInput(rx, y + 240, col_w, "ALL MODULES override",
+    widgets.append(ColorInput(rx, y + 294, col_w, "ALL MODULES override",
                               data.get("overrides", {}).get("all_modules", ""),
                               lambda v: renderer.set_override("all_modules", v)))
     ov = data.setdefault("theme_overrides", {})
     theme = THEMES.get(data.get("theme", "neon-dark"))
     for i, key in enumerate(["background", "panel", "text", "accent", "accent2"]):
         current = ov.get(key, getattr(theme, key))
-        widgets.append(ColorInput(rx, y + 294 + i * 54, col_w, f"theme: {key}", current,
+        widgets.append(ColorInput(rx, y + 348 + i * 50, col_w, f"theme: {key}", current,
                                   lambda v, k=key: ov.__setitem__(k, v)))
     grid = data.setdefault("grid", {"cols": 2, "rows": 2, "gap": 16, "margin": 48})
-    widgets.append(Slider(rx, y + 294 + 5 * 54, col_w, "grid columns", 1, 16, grid["cols"],
+    widgets.append(Slider(rx, y + 348 + 5 * 50, col_w, "grid columns", 1, 16, grid["cols"],
                           lambda v: renderer.set_grid("cols", v)))
-    widgets.append(Slider(rx, y + 294 + 5 * 54 + 48, col_w, "grid rows", 1, 9, grid["rows"],
+    widgets.append(Slider(rx, y + 348 + 5 * 50 + 48, col_w, "grid rows", 1, 9, grid["rows"],
                           lambda v: renderer.set_grid("rows", v)))
-    by = y + 294 + 5 * 54 + 96 + 8
+    by = y + 348 + 5 * 50 + 96 + 8
     widgets.append(Button(rx, by, (col_w - 8) // 2, 34, "Save config", renderer.save_config, accent=True))
     widgets.append(Button(rx + (col_w + 8) // 2, by, (col_w - 8) // 2, 34, "Close",
                           lambda: renderer.close_popup()))

@@ -10,7 +10,7 @@ class BarsModule(Module):
         bars = int(self.spec.get("bars", 32))
         color = ctx.resolve_color(self.spec, "color", "accent")
         color2 = ctx.resolve_color(self.spec, "color2", "") if self.spec.get("color2") else None
-        pad = max(10, ctx.config.theme.corner_radius_for(w, h) // 2)
+        pad = max(10, min(24, min(w, h) // 4))
         inner_w = w - 2 * pad
         inner_h = h - 2 * pad
         spectrum = ctx.engine.get_spectrum(bars)
@@ -27,9 +27,5 @@ class BarsModule(Module):
                 t = mag
                 c = tuple(int(color[k] + (color2[k] - color[k]) * t) for k in range(3))
             bar_rect = (bx, y + h - pad - bh, bar_w, bh)
-            if ctx.config.theme.corner == "circle":
-                radius = int(min(bar_w, bh) // 2)
-                self.themed_shape(surface, c, bar_rect, ctx, radius_override=radius, shape=self.spec.get("shape", "theme"))
-            else:
-                radius = min(ctx.config.theme.corner_radius_for(int(bar_w), int(bh)), int(bar_w) // 2)
-                self.themed_shape(surface, c, bar_rect, ctx, radius_override=radius, shape=self.spec.get("shape", "theme"))
+            radius = min(int(bar_w) // 2, int(bh) // 2)
+            self.themed_shape(surface, c, bar_rect, ctx, radius_override=radius, shape=self.spec.get("shape", "theme"))

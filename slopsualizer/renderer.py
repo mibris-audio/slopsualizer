@@ -46,6 +46,10 @@ class Renderer:
         self.error_pulse = {}
         self.resize_buttons = []
         self.shelf_scroll = 0
+        self.shelf_query = ""
+        from .gui.widgets import TextInput
+        self.shelf_search = TextInput(16, 0, 240, "search modules", "",
+                                      lambda v: setattr(self, "shelf_query", v))
         self._popup_key = None
         self.pause_hover = 0.0
         self.audio_status = ""
@@ -186,6 +190,10 @@ class Renderer:
             if hasattr(theme, k):
                 setattr(theme, k, v)
         self.config.theme = theme
+
+    def set_shape_theme(self, name):
+        self.config.data["shape_theme"] = name
+        self.config.shape_theme = name
 
     def set_override(self, key, value):
         self.runtime.overrides[key] = value
@@ -347,6 +355,8 @@ class Renderer:
                     for w in targets:
                         if w.handle(event):
                             break
+                elif self.shelf_open and event.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP):
+                    self.shelf_search.handle(event)
             self._update_hover()
             elapsed = (pygame.time.get_ticks() - start_ticks) / 1000.0
             if self.background is not None:
@@ -428,6 +438,8 @@ class Renderer:
             self.shelf_open = not self.shelf_open
             return True
         if self.shelf_open and self._shelf_rect().collidepoint(pos):
+            if self.shelf_search.rect.collidepoint(pos):
+                return True
             for mtype, r in self._shelf_abs_items():
                 if r.collidepoint(pos):
                     self.drag = {"kind": "new", "type": mtype}
@@ -444,9 +456,38 @@ class Renderer:
         w, h = self.screen.get_size()
         return pos[0] >= w - 24 and pos[1] >= h - 24
 
+    def _resize_corner(self, rect, pos):
+        corners = {"tl": (rect[0], rect[1]), "tr": (rect[0] + rect[2], rect[1]),
+                   "bl": (rect[0], rect[1] + rect[3]), "br": (rect[0] + rect[2], rect[1] + rect[3])}
+        for name, (cx, cy) in corners.items():
+            if abs(pos[0] - cx) <= 16 and abs(pos[1] - cy) <= 16:
+                return name
+        return None
+
     def _resize_zone(self, rect, pos):
-        return (abs(pos[0] - (rect[0] + rect[2])) <= 16
-                and abs(pos[1] - (rect[1] + rect[3])) <= 16)
+        return self._resize_corner(rect, pos) is not None
+
+    def _prospective_cell(self, spec, corner, col, row):
+        grid = self.config.grid
+        c = spec["cell"]
+        if corner == "br":
+            new = {"col": c["col"], "row": c["row"],
+                   "col_span": col - c["col"] + 1, "row_span": row - c["row"] + 1}
+        elif corner == "bl":
+            new = {"col": col, "row": c["row"],
+                   "col_span": c["col"] + c.get("col_span", 1) - col, "row_span": row - c["row"] + 1}
+        elif corner == "tr":
+            new = {"col": c["col"], "row": row,
+                   "col_span": col - c["col"] + 1, "row_span": c["row"] + c.get("row_span", 1) - row}
+        else:
+            new = {"col": col, "row": row,
+                   "col_span": c["col"] + c.get("col_span", 1) - col,
+                   "row_span": c["row"] + c.get("row_span", 1) - row}
+        new["col"] = max(0, min(grid["cols"] - 1, new["col"]))
+        new["row"] = max(0, min(grid["rows"] - 1, new["row"]))
+        new["col_span"] = max(1, min(grid["cols"] - new["col"], new["col_span"]))
+        new["row_span"] = max(1, min(grid["rows"] - new["row"], new["row_span"]))
+        return new
 
     def _cells_overlap(self, a, b):
         return (a["col"] < b["col"] + b.get("col_span", 1)
@@ -462,8 +503,9 @@ class Renderer:
         if edit.collidepoint(pos):
             self.popup = {"kind": "module", "spec": self.module_specs[self.hover_index]}
             return
-        if self._resize_zone(rect, pos):
-            self.drag = {"kind": "resize", "index": self.hover_index}
+        corner = self._resize_corner(rect, pos)
+        if corner is not None:
+            self.drag = {"kind": "resize", "index": self.hover_index, "corner": corner}
             return
         self.drag = {"kind": "move", "index": self.hover_index}
 
@@ -492,11 +534,7 @@ class Renderer:
                 spec = self.module_specs[drag["index"]]
                 old_cell = dict(spec["cell"])
                 if drag["kind"] == "resize":
-                    new_cell = {
-                        "col": old_cell["col"], "row": old_cell["row"],
-                        "col_span": max(1, min(grid["cols"] - old_cell["col"], col - old_cell["col"] + 1)),
-                        "row_span": max(1, min(grid["rows"] - old_cell["row"], row - old_cell["row"] + 1)),
-                    }
+                    new_cell = self._prospective_cell(spec, drag.get("corner", "br"), col, row)
                 else:
                     new_cell = {
                         "col": col, "row": row,
@@ -517,8 +555,11 @@ class Renderer:
         items = []
         x, y = 20, 58
         row_h = 66
+        q = self.shelf_query.strip().lower()
         for mtype in REGISTRY:
             label = LABELS.get(mtype, mtype)
+            if q and q not in label.lower() and q not in mtype:
+                continue
             tw = f.render(label, True, (255, 255, 255)).get_width()
             bw = max(120, tw + 40)
             if x > 20 and x + bw > w - 70:
@@ -573,6 +614,11 @@ class Renderer:
             f0 = self.ui_font(18)
             x = f0.render("x", True, self.resolve_color(None, "background", "#000000"))
             self.screen.blit(x, (cr.centerx - x.get_width() // 2, cr.centery - x.get_height() // 2))
+            self.shelf_search.rect = pygame.Rect(16, r.top + 10, 240, 30)
+            colors = {"panel2": self.resolve_color(None, "panel", "panel"),
+                      "text": self.resolve_color(None, "text", "text"),
+                      "muted": (154, 154, 173), "accent": self.resolve_color(None, "accent", "accent")}
+            self.shelf_search.draw(self.screen, None, colors)
             f = self.ui_font(17)
             for mtype, ir in self._shelf_abs_items():
                 pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"), ir, width=1, border_radius=10)
@@ -620,11 +666,14 @@ class Renderer:
         if self.hover_index is not None and self.popup is None:
             rect = self.rects[self.hover_index]
             self.resize_buttons = []
-            if self._resize_zone(rect, self.mouse):
+            corner = self._resize_corner(rect, self.mouse)
+            if corner is not None:
+                cx = rect[0] if corner[0] == "l" else rect[0] + rect[2]
+                cy = rect[1] if corner[1] == "t" else rect[1] + rect[3]
+                sx = -1 if corner[0] == "l" else 1
+                sy = -1 if corner[1] == "t" else 1
                 pygame.draw.polygon(self.screen, self.resolve_color(None, "accent", "accent"),
-                                    [(rect[0] + rect[2] - 4, rect[1] + rect[3] - 18),
-                                     (rect[0] + rect[2] - 4, rect[1] + rect[3] - 4),
-                                     (rect[0] + rect[2] - 18, rect[1] + rect[3] - 4)])
+                                    [(cx, cy), (cx + 14 * sx, cy), (cx, cy + 14 * sy)])
             edit = pygame.Rect(rect[0] + rect[2] - 30, rect[1] + 8, 24, 24)
             pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"), edit, border_radius=6)
             f = self.ui_font(16)
@@ -636,21 +685,20 @@ class Renderer:
         if self.drag is not None and self.drag.get("kind") == "resize":
             spec = self.module_specs[self.drag["index"]]
             col, row = self.cell_at(*self.mouse)
+            cell = self._prospective_cell(spec, self.drag.get("corner", "br"), col, row)
             grid = self.config.grid
-            cs = max(1, min(grid["cols"] - spec["cell"]["col"], col - spec["cell"]["col"] + 1))
-            rs = max(1, min(grid["rows"] - spec["cell"]["row"], row - spec["cell"]["row"] + 1))
             margin, gap = grid["margin"], grid["gap"]
             w, h = self.screen.get_size()
             cw = (w - 2 * margin - (grid["cols"] - 1) * gap) / grid["cols"]
             ch = (h - 2 * margin - (grid["rows"] - 1) * gap) / grid["rows"]
-            px = margin + spec["cell"]["col"] * (cw + gap)
-            py = margin + spec["cell"]["row"] * (ch + gap)
-            pw = cs * cw + (cs - 1) * gap
-            ph = rs * ch + (rs - 1) * gap
+            px = margin + cell["col"] * (cw + gap)
+            py = margin + cell["row"] * (ch + gap)
+            pw = cell["col_span"] * cw + (cell["col_span"] - 1) * gap
+            ph = cell["row_span"] * ch + (cell["row_span"] - 1) * gap
             ghost = pygame.Rect(int(px), int(py), int(pw), int(ph))
             pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"), ghost, width=2, border_radius=10)
             f = self.ui_font(16)
-            t = f.render(f"{cs} x {rs}", True, self.resolve_color(None, "text", "text"))
+            t = f.render(f"{cell['col_span']} x {cell['row_span']}", True, self.resolve_color(None, "text", "text"))
             self.screen.blit(t, (ghost.centerx - t.get_width() // 2, ghost.centery - t.get_height() // 2))
         if self.drag is not None and self.drag.get("kind") in ("new", "move"):
             col, row = self.cell_at(*self.mouse)

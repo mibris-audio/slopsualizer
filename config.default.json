@@ -52,5 +52,6 @@
     }
   ],
   "window_mode": "borderless",
-  "sensitivity": 4.0
+  "sensitivity": 4.0,
+  "shape_theme": "squircle"
 }

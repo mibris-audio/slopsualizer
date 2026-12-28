@@ -135,6 +135,9 @@ def main():
     r.browse_open = False
     r.browse_folder = "."
     r.shelf_scroll = 0
+    r.shelf_query = ""
+    from slopsualizer.gui.widgets import TextInput
+    r.shelf_search = TextInput(16, 0, 240, "search modules", "", lambda v: None)
     r._popup_key = None
     r.pause_hover = 0.0
     r.error_pulse = {}
@@ -258,6 +261,25 @@ def main():
     eng3 = engine_from_config(r.config)
     assert eng3.mode == "system", "desktop audio should be the default source"
     assert "input" in REG2 and "title" in REG2, "input module with title alias"
+    assert len(REG2) >= 30, f"expected many modules, got {len(REG2)}"
+    from slopsualizer.theme import SHAPE_THEMES, THEMES
+    assert "hexagon" in SHAPE_THEMES and "triangle" in SHAPE_THEMES
+    assert len(THEMES) >= 8
+    r.config.grid.update({"cols": 16, "rows": 9})
+    r.config.data["grid"].update({"cols": 16, "rows": 9})
+    spec = default_spec("pulse")
+    spec["cell"] = {"col": 2, "row": 2, "col_span": 3, "row_span": 3}
+    br = r._prospective_cell(spec, "br", 5, 5)
+    assert (br["col"], br["row"], br["col_span"], br["row_span"]) == (2, 2, 4, 4)
+    tl = r._prospective_cell(spec, "tl", 0, 0)
+    assert (tl["col"], tl["row"], tl["col_span"], tl["row_span"]) == (0, 0, 5, 5)
+    r.shelf_query = "beat"
+    items, _ = r._shelf_metrics()
+    assert 0 < len(items) < len(REG2), "search should filter shelf"
+    r.shelf_query = ""
+    r.set_shape_theme("hexagon")
+    assert r.config.shape_theme == "hexagon"
+    r.set_shape_theme("squircle")
     assert default_spec("label")["effect"] == "none"
     assert default_spec("blink")["shape"] == "theme"
     for text_mod in ("input", "label", "bpm"):
