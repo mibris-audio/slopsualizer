@@ -46,7 +46,7 @@ Per-module popup (hover a module → small button at its top-right): colors, all
 
 The display stays clean until you hover:
 
-- **Bottom shelf** — `+ modules` tab, scrollable with the mouse wheel, drag onto grid cells; drag modules between cells; bottom-right corner drag resizes with a live `cols × rows` preview; overlapping moves are refused with a red pulse.
+- **Bottom shelf** — `+ modules` tab, scrollable with the mouse wheel, drag onto grid cells; drag modules between cells; dragging any of the four corners resizes with a live `cols × rows` preview; overlapping moves are refused with a red pulse.
 - **Top-left** — pause/play button freezing the beat clock for all BPM modules.
 - **Top-right** — gear (settings) and X (quit).
 - **Window** — borderless (default): drag the top strip to move, the bottom-right corner to resize. Settings also allow fullscreen, a movable windowed mode, and a resolution picker (1920×1080 default on a 16×9 grid, so cells are square).
@@ -54,7 +54,7 @@ The display stays clean until you hover:
 
 ## Config GUI
 
-`python -m slopsualizer --configure` opens an editor with a live animated preview: window/grid, audio, theme and corner style, colors, background image, fonts, and full module editing. `Save` writes the config, `Run` launches the visualizer.
+`python -m slopsualizer --configure` opens an editor with a live animated preview: window/grid, audio, color theme and shape theme, colors, background image, fonts, and full module editing. `Save` writes the config, `Run` launches the visualizer.
 
 ## Fonts
 
