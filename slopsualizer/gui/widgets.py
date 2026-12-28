@@ -107,7 +107,8 @@ class Slider(Widget):
     def _set_from_x(self, mx):
         t = max(0.0, min(1.0, (mx - self.rect.x) / self.rect.width))
         self.value = self.minimum + t * (self.maximum - self.minimum)
-        self.value = round(self.value) if float(self.value).is_integer() else self.value
+        if isinstance(self.minimum, int) and isinstance(self.maximum, int):
+            self.value = int(round(self.value))
         self.on_change(self.value)
 
     def handle(self, event):

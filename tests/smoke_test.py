@@ -185,6 +185,16 @@ def main():
     rect0 = r.rects[0]
     assert r._resize_zone(rect0, (rect0[0] + rect0[2], rect0[1] + rect0[3]))
     assert not r._resize_zone(rect0, (rect0[0] + 5, rect0[1] + 5))
+    from slopsualizer.gui.widgets import Slider
+    vals = []
+    s = Slider(0, 0, 100, "bars", 4, 128, 32, vals.append)
+    s._set_from_x(50)
+    assert isinstance(vals[-1], int), f"int slider must snap to whole numbers, got {vals[-1]!r}"
+    assert r._corner_resize_zone((r.screen.get_width() - 5, r.screen.get_height() - 5))
+    assert not r._corner_resize_zone((10, 10))
+    r.config.data["window_mode"] = "windowed"
+    assert not r._corner_resize_zone((r.screen.get_width() - 5, r.screen.get_height() - 5))
+    r.config.data["window_mode"] = "borderless"
     r.popup = {"kind": "settings"}
     from slopsualizer.popups import settings_widgets, module_widgets
     ws = settings_widgets(r, 20, 50, 440)

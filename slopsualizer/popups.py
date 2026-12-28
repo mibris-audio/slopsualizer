@@ -99,8 +99,11 @@ def module_widgets(renderer, x, y, w, spec):
             lo, hi = NUMERIC_FIELDS.get(key, (0, 100))
             if isinstance(value, float):
                 lo, hi = float(lo), float(hi)
-            widgets.append(Slider(x, cy, w, key, lo, hi, value,
-                                  lambda v, k=key: spec.__setitem__(k, v)))
+                widgets.append(Slider(x, cy, w, key, lo, hi, value,
+                                      lambda v, k=key: spec.__setitem__(k, float(v))))
+            else:
+                widgets.append(Slider(x, cy, w, key, int(lo), int(hi), int(value),
+                                      lambda v, k=key: spec.__setitem__(k, int(round(v)))))
         elif isinstance(value, str):
             current = value if value.startswith("#") else rgb_to_hex(renderer.config.resolve_color(value or "accent"))
             widgets.append(ColorInput(x, cy, w, key + ("" if value else " (empty=off)"), current,

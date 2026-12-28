@@ -115,7 +115,7 @@ The display stays completely clean (no HUD) until you hover:
 - **Settings (gear)** — hover the top-right corner for the gear button. Popup includes audio source + file browser, **sensitivity** slider (scales all spectrum-based modules — raise it if bars/spectrogram look flat), **window mode** (borderless / fullscreen / movable windowed, applied live), fonts folder, background image path, theme, grid size, and color overrides. Override precedence: **Main (whole program) > All Modules > module-specific > theme** — Main and All Modules overwrite any per-module color picks.
 - **BPM module** — shows `123BPM`; hover it to reveal `+`/`-` buttons (20–300 BPM), live at runtime.
 
-`ESC` closes popups, then quits. Settings has a **Save config** button that writes the JSON config.
+`ESC` closes popups, then quits. Hover the top-right corner for the gear (settings) and an **X button** that terminates the program. In borderless mode the window itself can be resized by dragging its bottom-right corner; in `windowed` mode the OS window is freely resizable. Settings has a **Save config** button that writes the JSON config.
 
 ## Customization
 
