@@ -12,6 +12,8 @@ A minimalist, customizable live music visualizer written in Python (pygame + num
 pip install -r requirements.txt
 ```
 
+The project uses **pygame-ce** (community edition) instead of classic `pygame`: it is a drop-in replacement (`import pygame` unchanged) but publishes prebuilt wheels for the latest Python versions, so `pip install` never tries to compile from source. If you previously installed classic `pygame`, remove it first to avoid conflicts: `pip uninstall pygame`.
+
 PortAudio ships inside the `sounddevice` wheel on **Windows and macOS**, so nothing else is needed there. On **Linux** install the system package first: `sudo apt-get install libportaudio2` (Debian/Ubuntu), `sudo dnf install portaudio` (Fedora), `sudo pacman -S portaudio` (Arch), or `brew install portaudio` (macOS with Homebrew). Everything runs fully offline once installed.
 
 ### Step-by-step for beginners
@@ -44,6 +46,8 @@ In that folder, run:
 
 - Windows: `pip install -r requirements.txt`
 - macOS/Linux: `python3 -m pip install -r requirements.txt`
+
+This installs `pygame-ce` (the maintained fork of pygame) — no compilation needed on any current Python version. If an old classic `pygame` is already installed on your machine, remove it first (`pip uninstall pygame`) so the two don't conflict.
 
 **4. Linux only: install PortAudio**
 
