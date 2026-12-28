@@ -1,0 +1,82 @@
+import json
+import os
+
+from .theme import Theme, get_theme
+
+DEFAULT_CONFIG = {
+    "window": {"width": 1600, "height": 900, "fps": 60},
+    "theme": "neon-dark",
+    "background_image": "",
+    "fonts_dir": "assets/fonts",
+    "grid": {"cols": 2, "rows": 2, "gap": 16, "margin": 24},
+    "modules": [
+        {
+            "type": "oscilloscope",
+            "cell": {"col": 0, "row": 0, "col_span": 1, "row_span": 2},
+            "color": "accent",
+            "line_width": 3,
+        },
+        {
+            "type": "title",
+            "cell": {"col": 1, "row": 0, "col_span": 1, "row_span": 1},
+            "color": "text",
+            "font_size": 64,
+            "align": "center",
+        },
+        {
+            "type": "spectrogram",
+            "cell": {"col": 1, "row": 1, "col_span": 1, "row_span": 1},
+            "color": "accent2",
+            "color2": "accent",
+            "bins": 64,
+        },
+    ],
+}
+
+
+def _hex_to_rgb(value):
+    value = value.lstrip("#")
+    return tuple(int(value[i:i + 2], 16) for i in (0, 2, 4))
+
+
+class Config:
+    def __init__(self, data):
+        self.data = data
+        theme_name = data.get("theme", "neon-dark")
+        overrides = data.get("theme_overrides", {})
+        theme = get_theme(theme_name)
+        for key, value in overrides.items():
+            if hasattr(theme, key):
+                setattr(theme, key, value)
+        self.theme: Theme = theme
+        self.window = data.get("window", DEFAULT_CONFIG["window"])
+        self.background_image = data.get("background_image", "")
+        self.fonts_dir = data.get("fonts_dir", "assets/fonts")
+        self.grid = data.get("grid", DEFAULT_CONFIG["grid"])
+        self.modules = data.get("modules", DEFAULT_CONFIG["modules"])
+
+    def resolve_color(self, value, fallback="#ffffff"):
+        if isinstance(value, str) and value in ("accent", "accent2", "text", "panel", "background"):
+            value = getattr(self.theme, value)
+        if isinstance(value, str):
+            return _hex_to_rgb(value)
+        return _hex_to_rgb(fallback)
+
+    @classmethod
+    def load(cls, path=None):
+        if path and os.path.exists(path):
+            with open(path, "r", encoding="utf-8") as fh:
+                data = json.load(fh)
+            merged = _deep_merge(DEFAULT_CONFIG, data)
+            return cls(merged)
+        return cls(_deep_merge(DEFAULT_CONFIG, {}))
+
+
+def _deep_merge(base, override):
+    result = dict(base)
+    for key, value in override.items():
+        if key in result and isinstance(result[key], dict) and isinstance(value, dict):
+            result[key] = _deep_merge(result[key], value)
+        else:
+            result[key] = value
+    return result
