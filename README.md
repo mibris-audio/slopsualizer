@@ -59,11 +59,18 @@ sudo pacman -S portaudio                 # Arch
 
 (On Windows and macOS this step is **not needed** — the library is already included.)
 
-**5. Run it**
+**5. Run it — no terminal needed**
+
+Just double-click the launcher script in the project folder:
+
+- **Windows:** double-click `run.bat` (or `configure.bat` for the config GUI)
+- **macOS/Linux:** double-click `run.sh` (or `configure.sh`) — if it complains about permissions, run `chmod +x run.sh configure.sh` once in a terminal
+
+Or from a terminal, if you prefer:
 
 ```
-python -m slopsualizer --audio path/to/song.mp3        # Windows
-python3 -m slopsualizer --audio path/to/song.mp3       # macOS/Linux
+python -m slopsualizer                 # Windows
+python3 -m slopsualizer                # macOS/Linux
 ```
 
 Everything runs fully offline once installed.
