@@ -43,6 +43,7 @@ class Renderer:
         self.gear_hover = 0.0
         self.quit_hover = 0.0
         self.settle = {}
+        self.error_pulse = {}
         self.resize_buttons = []
         self.audio_status = ""
         self.browse_open = False
@@ -369,6 +370,15 @@ class Renderer:
                     scaled = pygame.transform.smoothscale(layer, (sw, sh))
                     scaled.set_alpha(alpha)
                     self.screen.blit(scaled, (x + (w - sw) // 2, y + (h - sh) // 2))
+                pulse_start = self.error_pulse.get(i)
+                if pulse_start is not None:
+                    pt = (self._now() - pulse_start) / 0.6
+                    if pt >= 1.0:
+                        del self.error_pulse[i]
+                    else:
+                        overlay = pygame.Surface((w, h), pygame.SRCALPHA)
+                        overlay.fill((255, 40, 40, int(130 * (1.0 - pt))))
+                        self.screen.blit(overlay, (x, y))
             self._draw_hud(ctx)
             if self.popup is not None:
                 self._draw_popup(ctx)
@@ -416,7 +426,7 @@ class Renderer:
             self.shelf_open = not self.shelf_open
             return True
         if self.shelf_open and self._shelf_rect().collidepoint(pos):
-            for mtype, r in self._shelf_metrics()[0]:
+            for mtype, r in self._shelf_abs_items():
                 if r.collidepoint(pos):
                     self.drag = {"kind": "new", "type": mtype}
                     return True
@@ -432,6 +442,16 @@ class Renderer:
         w, h = self.screen.get_size()
         return pos[0] >= w - 24 and pos[1] >= h - 24
 
+    def _resize_zone(self, rect, pos):
+        return (abs(pos[0] - (rect[0] + rect[2])) <= 16
+                and abs(pos[1] - (rect[1] + rect[3])) <= 16)
+
+    def _cells_overlap(self, a, b):
+        return (a["col"] < b["col"] + b.get("col_span", 1)
+                and b["col"] < a["col"] + a.get("col_span", 1)
+                and a["row"] < b["row"] + b.get("row_span", 1)
+                and b["row"] < a["row"] + a.get("row_span", 1))
+
     def _module_press(self, pos):
         if self.hover_index is None:
             return
@@ -439,6 +459,9 @@ class Renderer:
         edit = pygame.Rect(rect[0] + rect[2] - 30, rect[1] + 8, 24, 24)
         if edit.collidepoint(pos):
             self.popup = {"kind": "module", "spec": self.module_specs[self.hover_index]}
+            return
+        if self._resize_zone(rect, pos):
+            self.drag = {"kind": "resize", "index": self.hover_index}
             return
         self.drag = {"kind": "move", "index": self.hover_index}
 
@@ -451,25 +474,43 @@ class Renderer:
         w, h = self.screen.get_size()
         if drag["kind"] in ("move", "resize") or (0 <= pos[0] <= w and 0 <= pos[1] <= h - 90):
             col, row = self.cell_at(*pos)
+            grid = self.config.grid
+            refuse = self.config.data.get("auto_fit", True)
             if drag["kind"] == "new":
                 spec = default_spec(drag["type"])
-                used = {(m["cell"]["col"], m["cell"]["row"]) for m in self.config.modules}
-                if (col, row) in used and self.config.data.get("auto_fit", True):
+                cell = {"col": col, "row": row, "col_span": 1, "row_span": 1}
+                if refuse and any(self._cells_overlap(cell, m["cell"]) for m in self.config.modules):
                     col, row = self.free_cell()
-                spec["cell"] = {"col": col, "row": row, "col_span": 1, "row_span": 1}
+                    cell = {"col": col, "row": row, "col_span": 1, "row_span": 1}
+                spec["cell"] = cell
                 self.config.modules.append(spec)
                 self.rebuild_modules()
                 self.settle[len(self.modules) - 1] = self._now()
             else:
                 spec = self.module_specs[drag["index"]]
-                spec["cell"]["col"], spec["cell"]["row"] = col, row
-                if self.config.data.get("auto_fit", True):
-                    self.fit_modules()
+                old_cell = dict(spec["cell"])
+                if drag["kind"] == "resize":
+                    new_cell = {
+                        "col": old_cell["col"], "row": old_cell["row"],
+                        "col_span": max(1, min(grid["cols"] - old_cell["col"], col - old_cell["col"] + 1)),
+                        "row_span": max(1, min(grid["rows"] - old_cell["row"], row - old_cell["row"] + 1)),
+                    }
+                else:
+                    new_cell = {
+                        "col": col, "row": row,
+                        "col_span": min(old_cell.get("col_span", 1), grid["cols"] - col),
+                        "row_span": min(old_cell.get("row_span", 1), grid["rows"] - row),
+                    }
+                if refuse and any(m is not spec and self._cells_overlap(new_cell, m["cell"])
+                                  for m in self.config.modules):
+                    self.error_pulse[drag["index"]] = self._now()
+                    return
+                spec["cell"] = new_cell
                 self.rebuild_modules()
                 self.settle[drag["index"]] = self._now()
 
     def _shelf_metrics(self):
-        w, h = self.screen.get_size()
+        w, _ = self.screen.get_size()
         f = self.ui_font(15)
         items = []
         x, y = 16, 46
@@ -485,6 +526,11 @@ class Renderer:
             x += bw + 10
         shelf_h = min(170, y - 46 + 48 + 14)
         return items, shelf_h
+
+    def _shelf_abs_items(self):
+        items, _ = self._shelf_metrics()
+        top = self._shelf_rect().top
+        return [(mtype, pygame.Rect(r.x, r.y + top, r.width, r.height)) for mtype, r in items]
 
     def _shelf_rect(self):
         w, h = self.screen.get_size()
@@ -520,7 +566,7 @@ class Renderer:
             x = f0.render("x", True, self.resolve_color(None, "background", "#000000"))
             self.screen.blit(x, (cr.centerx - x.get_width() // 2, cr.centery - x.get_height() // 2))
             f = self.ui_font(15)
-            for mtype, ir in self._shelf_metrics()[0]:
+            for mtype, ir in self._shelf_abs_items():
                 pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"), ir, width=1, border_radius=8)
                 label = LABELS.get(mtype, mtype)
                 t = f.render(label, True, self.resolve_color(None, "text", "text"))
@@ -572,6 +618,25 @@ class Renderer:
             module = self.modules[self.hover_index][0]
             if hasattr(module, "draw_hud"):
                 module.draw_hud(self.screen, rect, ctx)
+        if self.drag is not None and self.drag.get("kind") == "resize":
+            spec = self.module_specs[self.drag["index"]]
+            col, row = self.cell_at(*self.mouse)
+            grid = self.config.grid
+            cs = max(1, min(grid["cols"] - spec["cell"]["col"], col - spec["cell"]["col"] + 1))
+            rs = max(1, min(grid["rows"] - spec["cell"]["row"], row - spec["cell"]["row"] + 1))
+            margin, gap = grid["margin"], grid["gap"]
+            w, h = self.screen.get_size()
+            cw = (w - 2 * margin - (grid["cols"] - 1) * gap) / grid["cols"]
+            ch = (h - 2 * margin - (grid["rows"] - 1) * gap) / grid["rows"]
+            px = margin + spec["cell"]["col"] * (cw + gap)
+            py = margin + spec["cell"]["row"] * (ch + gap)
+            pw = cs * cw + (cs - 1) * gap
+            ph = rs * ch + (rs - 1) * gap
+            ghost = pygame.Rect(int(px), int(py), int(pw), int(ph))
+            pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"), ghost, width=2, border_radius=10)
+            f = self.ui_font(16)
+            t = f.render(f"{cs} x {rs}", True, self.resolve_color(None, "text", "text"))
+            self.screen.blit(t, (ghost.centerx - t.get_width() // 2, ghost.centery - t.get_height() // 2))
         if self.drag is not None and self.drag.get("kind") in ("new", "move"):
             col, row = self.cell_at(*self.mouse)
             grid = self.config.grid
