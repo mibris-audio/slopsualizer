@@ -47,6 +47,7 @@ class Renderer:
         self.resize_buttons = []
         self.shelf_scroll = 0
         self.shelf_query = ""
+        self.countdown_end = None
         from .gui.widgets import TextInput
         self.shelf_search = TextInput(16, 0, 240, "search modules", "",
                                       lambda v: setattr(self, "shelf_query", v))
@@ -269,10 +270,24 @@ class Renderer:
                                       device=audio.get("device"), loop=audio.get("loop", False),
                                       device_name=audio.get("device_name"))
             self.engine.sensitivity = float(self.config.data.get("sensitivity", 4.0))
-            self.engine.start()
+            self._start_engine_with_countdown()
             self.audio_status = f"audio: {mode}" + (f" ({os.path.basename(path)})" if path else "")
         except Exception as exc:
             self.audio_status = f"audio error: {exc}"
+
+    def _start_engine_with_countdown(self):
+        audio = self.config.data.get("audio", {})
+        countdown = int(audio.get("countdown", 0) or 0)
+        try:
+            if audio.get("mode") == "file" and countdown > 0 and not self.engine.running:
+                self.countdown_end = self._now() + countdown
+            else:
+                self.engine.start()
+        except RuntimeError as exc:
+            self.audio_status = f"audio error: {exc}"
+            if audio.get("mode") == "system":
+                audio["mode"] = "mic"
+                self._apply_audio()
 
     def remove_module(self, spec):
         if spec in self.config.modules:
@@ -299,10 +314,22 @@ class Renderer:
         )
         running = True
         start_ticks = pygame.time.get_ticks()
+        if not self.engine.running:
+            self._start_engine_with_countdown()
         while running:
             dt = self.clock.tick(min(self.config.window.get("fps", 60), 60)) / 1000.0
             ctx.engine = self.engine
             self.mouse = pygame.mouse.get_pos()
+            if self.countdown_end is not None:
+                remaining = self.countdown_end - self._now()
+                if remaining <= 0:
+                    self.countdown_end = None
+                    self.engine.start()
+                else:
+                    w, h = self.screen.get_size()
+                    f = self.ui_font(min(220, h // 3))
+                    t = f.render(str(int(remaining) + 1), True, self.resolve_color(None, "accent", "accent"))
+                    self.screen.blit(t, (w / 2 - t.get_width() / 2, h / 2 - t.get_height() / 2))
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     running = False
@@ -427,9 +454,9 @@ class Renderer:
         if gear.collidepoint(pos):
             self.popup = {"kind": "settings"}
             return True
-        pause_r = pygame.Rect(8, 8, 36, 36)
+        pause_r = pygame.Rect(self.screen.get_width() - 140, 8, 36, 36)
         if pause_r.collidepoint(pos):
-            self.runtime.set_paused(not self.runtime.paused)
+            self._toggle_pause()
             return True
         if self.shelf_open and self._shelf_close_rect().collidepoint(pos):
             self.shelf_open = False
@@ -449,6 +476,11 @@ class Renderer:
 
     def _now(self):
         return pygame.time.get_ticks() / 1000.0
+
+    def _toggle_pause(self):
+        paused = not self.runtime.paused
+        self.runtime.set_paused(paused)
+        self.engine.set_paused(paused)
 
     def _corner_resize_zone(self, pos):
         if self.config.data.get("window_mode", "borderless") != "borderless":
@@ -625,7 +657,7 @@ class Renderer:
                 label = LABELS.get(mtype, mtype)
                 t = f.render(label, True, self.resolve_color(None, "text", "text"))
                 self.screen.blit(t, (ir.centerx - t.get_width() // 2, ir.centery - t.get_height() // 2))
-        pause_r = pygame.Rect(8, 8, 36, 36)
+        pause_r = pygame.Rect(w - 140, 8, 36, 36)
         col_pause = self.resolve_color(None, "text", "text")
         self.pause_hover += ((1.0 if pause_r.inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.pause_hover) * 0.25
         if self.pause_hover > 0.05:

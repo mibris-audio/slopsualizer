@@ -13,7 +13,7 @@ DEFAULT_CONFIG = {
     "shape_theme": "squircle",
     "theme_overrides": {},
     "overrides": {"main": "", "all_modules": ""},
-    "audio": {"mode": "system", "path": "", "loop": False, "device": None},
+    "audio": {"mode": "system", "path": "", "loop": False, "device": None, "countdown": 0},
     "background_image": "",
     "fonts_dir": "assets/fonts",
     "grid": {"cols": 16, "rows": 9, "gap": 4, "margin": 48},

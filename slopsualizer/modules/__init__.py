@@ -5,6 +5,7 @@ from .beat_extra import (BarProgressModule, BeatDotsModule, BeatFlashModule,
                          BounceModule, DoubleRingModule, MetronomeModule,
                          SpinCrossModule, StrobeModule)
 from .blink import BlinkModule
+from .eq3d import EQ3DModule, SpectrumRing3DModule
 from .bpm import BpmModule
 from .label import LabelModule
 from .matrix import MatrixDotsModule
@@ -64,6 +65,8 @@ REGISTRY = {
     "wave_text": WaveTextModule,
     "echo_text": EchoTextModule,
     "matrix_3d": Matrix3DModule,
+    "eq_3d": EQ3DModule,
+    "spectrum_ring": SpectrumRing3DModule,
 }
 
 LABELS = {
@@ -105,6 +108,8 @@ LABELS = {
     "wave_text": "Wave text",
     "echo_text": "Echo text",
     "matrix_3d": "3D dot matrix",
+    "eq_3d": "3D EQ bars",
+    "spectrum_ring": "3D spectrum ring",
 }
 
 SHAPE_MODULES = {"blink", "pulse", "spin", "spectrum_dots", "wave_dots", "bars", "vu", "orbit", "matrix_dots"}
@@ -157,6 +162,9 @@ def default_spec(mtype):
         "matrix_3d": {"color": "accent", "color2": "accent2", "shape3d": "cube",
                       "cols": 24, "rows": 12, "dot_size": 5, "turns_per_beat": 0.5,
                       "tilt": 0.5, "shape": "theme"},
+        "eq_3d": {"color": "accent", "bars": 24, "depth": 0.04},
+        "spectrum_ring": {"color": "accent", "color2": "accent2", "bars": 64, "inner": 0.22,
+                          "outer": 0.47, "dot_size": 6, "turns_per_beat": 0.1, "shape": "theme"},
     }
     base.update(defaults.get(mtype, {}))
     return base

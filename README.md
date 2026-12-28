@@ -34,11 +34,11 @@ Chosen live in the settings popup (top-right **gear** → audio source) or in `-
 
 - **`system`** (default) — captures what your computer plays. Windows: automatic via WASAPI loopback (uses your default playback device, so set your audio interface as the Windows default output, or pick its loopback in the device dropdown). macOS: install [BlackHole](https://existential.audio/blackhole/) once and select it. Linux: select the PulseAudio/PipeWire "Monitor" source. Falls back to the mic with printed instructions if none is found.
 - **`mic`** — live microphone input.
-- **`file`** — plays an audio file; use *Browse files...* to pick from a folder, with a loop toggle.
+- **`file`** — plays an audio file; use *Browse files...* to pick from a folder, with a loop toggle and a **countdown** option (big 3-2-1 overlay before a file starts playing).
 
 ## Modules
 
-Drag modules from the bottom shelf onto the grid (the shelf has a **search bar** and scrolls). 38 modules: **Waveform scope**, **Spectrogram history**, **Song title (file name)**, **Custom text** (BPM-bound effects: pulse / gradient / blink), **EQ bars**, **Spectrum curve**, **Spectrum markers**, **Waveform markers**, **Mirrored scope**, **Radial EQ**, **Dot matrix EQ**, **VU meter**, **Filled scope**, **Spectrum area**, **Waterfall**, **Peak-hold bars**, **Wave history**, **Bass orb**, **BPM display**, **BPM tapper** (hover → TAP in rhythm to set the BPM), **Beat blink**, **Beat pulse**, **Beat spinner**, **Beat ring**, **Double ring**, **Orbiting dot**, **Beat flash**, **Metronome**, **Beat dots**, **Bar progress**, **Spinning cross**, **Bouncing shape**, **Strobe flash**, **Scrolling text**, **Wave text**, **Echo text**, **3D dot matrix** (spinning cube/sphere/pyramid/torus point clouds, 2-color depth gradient). All beat-flavored modules follow the global BPM and freeze when paused.
+Drag modules from the bottom shelf onto the grid (the shelf has a **search bar** and scrolls). 40 modules: **Waveform scope**, **Spectrogram history**, **Song title (file name)**, **Custom text** (BPM-bound effects: pulse / gradient / blink), **EQ bars**, **Spectrum curve**, **Spectrum markers**, **Waveform markers**, **Mirrored scope**, **Radial EQ**, **Dot matrix EQ**, **VU meter**, **Filled scope**, **Spectrum area**, **Waterfall**, **Peak-hold bars**, **Wave history**, **Bass orb**, **BPM display**, **BPM tapper** (hover → TAP in rhythm to set the BPM), **Beat blink**, **Beat pulse**, **Beat spinner**, **Beat ring**, **Double ring**, **Orbiting dot**, **Beat flash**, **Metronome**, **Beat dots**, **Bar progress**, **Spinning cross**, **Bouncing shape**, **Strobe flash**, **Scrolling text**, **Wave text**, **Echo text**, **3D dot matrix** (spinning cube/sphere/pyramid/torus point clouds, 2-color depth gradient), **3D EQ bars** (extruded shaded spectrum bars), **3D spectrum ring** (spectrum dots on a slowly rotating ring). All beat-flavored modules follow the global BPM and freeze when paused.
 
 Per-module popup (hover a module → small button at its top-right): colors, all type-specific options, bold/italic and font size on text modules, **panel alpha** (box transparency), **shape** (theme / squircle / circle / sharp) on shape modules, remove.
 
@@ -47,7 +47,7 @@ Per-module popup (hover a module → small button at its top-right): colors, all
 The display stays clean until you hover:
 
 - **Bottom shelf** — `+ modules` tab, scrollable with the mouse wheel, drag onto grid cells; drag modules between cells; dragging any of the four corners resizes with a live `cols × rows` preview; overlapping moves are refused with a red pulse.
-- **Top-left** — pause/play button freezing the beat clock for all BPM modules.
+- **Top-right, next to the gear** — pause/play button that freezes **everything**: the beat clock (all BPM modules) and the audio stream itself (file playback and mic capture pause too).
 - **Top-right** — gear (settings) and X (quit).
 - **Window** — borderless (default): drag the top strip to move, the bottom-right corner to resize. Settings also allow fullscreen, a movable windowed mode, and a resolution picker (1920×1080 default on a 16×9 grid, so cells are square).
 - **Settings popup** — audio source + file browser + device + loop, **sensitivity** slider for spectrum modules, window mode, resolution, grid size, theme, theme colors, fonts folder, background image, and color overrides with precedence **Main > All Modules > module-specific > theme**. **Save config** writes the JSON.
