@@ -5,7 +5,7 @@ import os
 from .theme import Theme, get_theme
 
 DEFAULT_CONFIG = {
-    "window": {"width": 1920, "height": 1080, "fps": 60},
+    "window": {"width": 1920, "height": 1080, "fps": 120},
     "window_mode": "borderless",
     "sensitivity": 4.0,
     "auto_fit": True,
@@ -25,7 +25,7 @@ DEFAULT_CONFIG = {
             "line_width": 3,
         },
         {
-            "type": "title",
+            "type": "input",
             "cell": {"col": 8, "row": 0, "col_span": 8, "row_span": 4},
             "color": "text",
             "font_size": 64,

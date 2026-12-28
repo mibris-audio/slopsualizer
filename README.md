@@ -66,7 +66,7 @@ Copy `config.default.json` to `config.json` and edit:
 
 - `theme`: color preset — `neon-dark` (default, purple accent), `paper-light`, `mono-sharp`, `soft-circle`, `sunset`, `ocean`, `amber-retro`, `forest`, `rose`; override single fields via `theme_overrides`.
 - `shape_theme`: the shape language, independent of colors — `squircle` (default), `circle`, `sharp`, `hexagon`, `triangle`.
-- `window` / `window_mode` / `grid` (cols, rows, gap, margin) / `sensitivity` / `auto_fit`.
+- `window` (fps defaults to 120, capped at 120) / `window_mode` / `grid` (cols, rows, gap, margin) / `sensitivity` / `auto_fit`.
 - `audio`: `mode` (`system` / `mic` / `file`), `path`, `loop`, `device` / `device_name`.
 - `background_image`, `fonts_dir`, `overrides` (`main`, `all_modules`).
 - `modules`: list of `{ "type", "cell": {col, row, col_span, row_span}, ...options }`.

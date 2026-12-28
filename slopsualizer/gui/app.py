@@ -285,7 +285,7 @@ class GuiApp:
             self.section_widgets.append(Slider(x, y + 408, w, "bins", 16, 128, m.get("bins", 64), lambda v: m.__setitem__("bins", int(v))))
         if m["type"] == "oscilloscope":
             self.section_widgets.append(Slider(x, y + 360, w, "line width", 1, 12, m.get("line_width", 3), lambda v: m.__setitem__("line_width", int(v))))
-        if m["type"] == "title":
+        if m["type"] == "input":
             self.section_widgets.append(Slider(x, y + 360, w, "font size", 16, 160, m.get("font_size", 64), lambda v: m.__setitem__("font_size", int(v))))
             self.section_widgets.append(Dropdown(x, y + 412, w, "align", ["center", "left", "right"],
                                          ["center", "left", "right"].index(m.get("align", "center")),

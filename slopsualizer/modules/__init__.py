@@ -22,15 +22,14 @@ from .spectrum_dots import SpectrumDotsModule
 from .spectrum_line import SpectrumLineModule
 from .tapper import TapperModule
 from .text_extra import EchoTextModule, MarqueeModule, WaveTextModule
-from .title import TitleModule
+from .input import InputModule
 from .vu import VuModule
 from .wave_dots import WaveDotsModule
 
 REGISTRY = {
     "oscilloscope": OscilloscopeModule,
     "spectrogram": SpectrogramModule,
-    "input": TitleModule,
-    "title": TitleModule,
+    "input": InputModule,
     "label": LabelModule,
     "bars": BarsModule,
     "spectrum_line": SpectrumLineModule,
@@ -73,7 +72,6 @@ LABELS = {
     "oscilloscope": "Waveform scope",
     "spectrogram": "Spectrogram history",
     "input": "Song title (file name)",
-    "title": "Song title (file name)",
     "label": "Custom text",
     "bars": "EQ bars",
     "spectrum_line": "Spectrum curve",
@@ -111,9 +109,6 @@ LABELS = {
     "eq_3d": "3D EQ bars",
     "spectrum_ring": "3D spectrum ring",
 }
-
-SHAPE_MODULES = {"blink", "pulse", "spin", "spectrum_dots", "wave_dots", "bars", "vu", "orbit", "matrix_dots"}
-
 
 def default_spec(mtype):
     base = {"type": mtype, "cell": {"col": 0, "row": 0, "col_span": 1, "row_span": 1}}

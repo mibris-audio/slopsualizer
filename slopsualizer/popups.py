@@ -1,7 +1,6 @@
 import os
 
 from .gui.widgets import Button, ColorInput, Dropdown, Label, Slider, TextInput, Toggle, rgb_to_hex
-from .modules import LABELS
 from .theme import THEMES, SHAPE_THEMES
 
 NUMERIC_FIELDS = {

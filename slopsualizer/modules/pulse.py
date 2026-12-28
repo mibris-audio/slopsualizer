@@ -1,6 +1,5 @@
 import math
 
-import pygame
 
 from .base import Module
 

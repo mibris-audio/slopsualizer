@@ -44,10 +44,10 @@ class Renderer:
         self.quit_hover = 0.0
         self.settle = {}
         self.error_pulse = {}
-        self.resize_buttons = []
         self.shelf_scroll = 0
         self.shelf_query = ""
         self.countdown_end = None
+        self._module_errors = {}
         from .gui.widgets import TextInput
         self.shelf_search = TextInput(16, 0, 240, "search modules", "",
                                       lambda v: setattr(self, "shelf_query", v))
@@ -317,7 +317,7 @@ class Renderer:
         if not self.engine.running:
             self._start_engine_with_countdown()
         while running:
-            dt = self.clock.tick(min(self.config.window.get("fps", 60), 60)) / 1000.0
+            dt = self.clock.tick(min(self.config.window.get("fps", 120), 120)) / 1000.0
             ctx.engine = self.engine
             self.mouse = pygame.mouse.get_pos()
             if self.countdown_end is not None:
@@ -392,10 +392,17 @@ class Renderer:
                 self.screen.fill(self.resolve_color(None, "background", "background"))
             self.hud_buttons.clear()
             for i, (module, rect) in enumerate(self.modules):
-                module.update(dt, self.engine, ctx)
-                x, y, w, h = rect
-                layer = pygame.Surface((w, h), pygame.SRCALPHA)
-                module.draw(layer, (0, 0, w, h), ctx)
+                try:
+                    module.update(dt, self.engine, ctx)
+                    x, y, w, h = rect
+                    layer = pygame.Surface((w, h), pygame.SRCALPHA)
+                    module.draw(layer, (0, 0, w, h), ctx)
+                except Exception as exc:
+                    if not self._module_errors.get(i):
+                        self._module_errors[i] = str(exc)
+                        print(f"module {module.spec.get('type')} error: {exc}")
+                    continue
+                self._module_errors.pop(i, None)
                 p = stagger_progress(elapsed, i)
                 scale = 0.85 + 0.15 * ease_out_back(p)
                 alpha = int(255 * p)
@@ -495,9 +502,6 @@ class Renderer:
             if abs(pos[0] - cx) <= 16 and abs(pos[1] - cy) <= 16:
                 return name
         return None
-
-    def _resize_zone(self, rect, pos):
-        return self._resize_corner(rect, pos) is not None
 
     def _prospective_cell(self, spec, corner, col, row):
         grid = self.config.grid
@@ -697,7 +701,6 @@ class Renderer:
                                 [(w - 4, h - 20), (w - 4, h - 4), (w - 20, h - 4)])
         if self.hover_index is not None and self.popup is None:
             rect = self.rects[self.hover_index]
-            self.resize_buttons = []
             corner = self._resize_corner(rect, self.mouse)
             if corner is not None:
                 cx = rect[0] if corner[0] == "l" else rect[0] + rect[2]
