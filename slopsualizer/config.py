@@ -8,6 +8,7 @@ DEFAULT_CONFIG = {
     "theme": "neon-dark",
     "theme_overrides": {},
     "overrides": {"main": "", "all_modules": ""},
+    "audio": {"mode": "mic", "path": "", "loop": False, "device": None},
     "background_image": "",
     "fonts_dir": "assets/fonts",
     "grid": {"cols": 2, "rows": 2, "gap": 16, "margin": 24},

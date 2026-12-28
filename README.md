@@ -71,16 +71,12 @@ Everything runs fully offline once installed.
 ## Run
 
 ```bash
-python -m slopsualizer --audio path/to/song.mp3
-python -m slopsualizer --input mic
-python -m slopsualizer --audio song.wav --config myconfig.json --title "My Song"
-python -m slopsualizer --audio song.mp3 --loop          # loop the file
-python -m slopsualizer --list-devices                  # show audio devices
-python -m slopsualizer --input mic --device 2          # pick a specific device
-python -m slopsualizer --configure                     # open the config GUI
+python -m slopsualizer                 # run with the audio source from your config
+python -m slopsualizer --config myconfig.json
+python -m slopsualizer --configure     # open the config GUI instead
 ```
 
-Press `ESC` or `Q` to quit.
+That's all — the audio source is no longer a command-line option. Pick it in the running program: hover the top-right **gear** → settings popup → **audio source** (mic / file), with a *Browse files...* submenu that lists audio files in a folder, plus loop and device pickers. Switching applies **live at runtime** (the current source is stopped and the new one starts immediately). The same Audio section exists in `--configure`. Press `ESC` or `Q` to quit.
 
 ## Config GUI
 

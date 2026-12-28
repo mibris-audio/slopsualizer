@@ -1,7 +1,6 @@
 import os
 
-from .gui.app import gui_colors
-from .gui.widgets import Button, ColorInput, Dropdown, Slider, TextInput, Toggle, rgb_to_hex
+from .gui.widgets import Button, ColorInput, Dropdown, Label, Slider, TextInput, Toggle, rgb_to_hex
 from .modules import LABELS
 from .theme import THEMES
 
@@ -16,38 +15,66 @@ STR_FIELDS = {"align": ["center", "left", "right"]}
 
 def settings_widgets(renderer, x, y, w):
     data = renderer.config.data
+    audio = data.setdefault("audio", {"mode": "mic", "path": "", "loop": False, "device": None})
     widgets = []
-    widgets.append(TextInput(x, y + 24, w, "fonts folder (drop .ttf/.otf here)",
-                             data.get("fonts_dir", "assets/fonts"),
-                             lambda v: data.__setitem__("fonts_dir", v)))
-    widgets.append(TextInput(x, y + 78, w, "background image path",
-                             data.get("background_image", ""),
-                             lambda v: (data.__setitem__("background_image", v), renderer.reload_background())))
+    col_w = (w - 24) // 2
+    rx = x + col_w + 24
+
+    modes = ["mic", "file"]
+    widgets.append(Dropdown(x, y + 24, col_w, "audio source", modes,
+                            modes.index(audio.get("mode", "mic")), renderer.set_audio_mode))
+    widgets.append(TextInput(x, y + 78, col_w, "audio file path", audio.get("path", ""),
+                             renderer.set_audio_path))
+    widgets.append(Button(x, y + 132, col_w, 30, "Browse files...",
+                          lambda: setattr(renderer, "browse_open", not renderer.browse_open), accent=True))
+    ly = y + 172
+    if renderer.browse_open:
+        widgets.append(TextInput(x, y + 172, col_w, "browse folder", renderer.browse_folder,
+                                 lambda v: setattr(renderer, "browse_folder", v)))
+        for i, name in enumerate(renderer.audio_files()[:6]):
+            widgets.append(Button(x, y + 216 + i * 34, col_w, 30, name,
+                                  lambda n=name: renderer.select_audio_file(n)))
+        ly = y + 216 + 6 * 34 + 8
+    widgets.append(Toggle(x, ly, col_w, "loop file", bool(audio.get("loop", False)),
+                          renderer.set_audio_loop))
+    devs = renderer.audio_devices()
+    current = audio.get("device")
+    label = "default" if current is None else next((d for d in devs if d.startswith(f"[{current}]")), "default")
+    widgets.append(Dropdown(x, ly + 44, col_w, "audio device", devs,
+                            devs.index(label) if label in devs else 0, renderer.set_audio_device))
+    widgets.append(Label(x, ly + 92, col_w, renderer.audio_status or " ", size=15, color_key="accent"))
+
     theme_names = list(THEMES.keys())
-    widgets.append(Dropdown(x, y + 132, w, "theme", theme_names,
+    widgets.append(Dropdown(rx, y + 24, col_w, "theme", theme_names,
                             theme_names.index(data.get("theme", "neon-dark")),
                             lambda v: renderer.set_theme(v)))
-    widgets.append(ColorInput(x, y + 186, w, "MAIN override (whole program)",
+    widgets.append(TextInput(rx, y + 78, col_w, "fonts folder (drop .ttf/.otf here)",
+                             data.get("fonts_dir", "assets/fonts"),
+                             lambda v: data.__setitem__("fonts_dir", v)))
+    widgets.append(TextInput(rx, y + 132, col_w, "background image path",
+                             data.get("background_image", ""),
+                             lambda v: (data.__setitem__("background_image", v), renderer.reload_background())))
+    widgets.append(ColorInput(rx, y + 186, col_w, "MAIN override (whole program)",
                               data.get("overrides", {}).get("main", ""),
                               lambda v: renderer.set_override("main", v)))
-    widgets.append(ColorInput(x, y + 240, w, "ALL MODULES override",
+    widgets.append(ColorInput(rx, y + 240, col_w, "ALL MODULES override",
                               data.get("overrides", {}).get("all_modules", ""),
                               lambda v: renderer.set_override("all_modules", v)))
     ov = data.setdefault("theme_overrides", {})
     theme = THEMES.get(data.get("theme", "neon-dark"))
     for i, key in enumerate(["background", "panel", "text", "accent", "accent2"]):
         current = ov.get(key, getattr(theme, key))
-        widgets.append(ColorInput(x, y + 294 + i * 54, w, f"theme: {key}", current,
+        widgets.append(ColorInput(rx, y + 294 + i * 54, col_w, f"theme: {key}", current,
                                   lambda v, k=key: ov.__setitem__(k, v)))
-    widgets.append(Button(x, y + 294 + 5 * 54 + 8, (w - 16) // 2, 34, "Save config", renderer.save_config, accent=True))
-    widgets.append(Button(x + (w + 16) // 2, y + 294 + 5 * 54 + 8, (w - 16) // 2, 34, "Close",
+    by = y + 294 + 5 * 54 + 8
+    widgets.append(Button(rx, by, (col_w - 8) // 2, 34, "Save config", renderer.save_config, accent=True))
+    widgets.append(Button(rx + (col_w + 8) // 2, by, (col_w - 8) // 2, 34, "Close",
                           lambda: renderer.close_popup()))
     return widgets
 
 
 def module_widgets(renderer, x, y, w, spec):
     widgets = []
-    title = LABELS.get(spec["type"], spec["type"])
     for key, value in spec.items():
         if key in ("type", "cell"):
             continue

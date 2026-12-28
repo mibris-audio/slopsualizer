@@ -21,6 +21,16 @@ def list_devices():
     return sd.query_devices()
 
 
+def engine_from_config(config):
+    audio = config.data.get("audio", {})
+    mode = audio.get("mode", "mic")
+    path = audio.get("path") or None
+    if mode == "file" and not path:
+        mode = "mic"
+    return AudioEngine(mode=mode, path=path,
+                       device=audio.get("device"), loop=audio.get("loop", False))
+
+
 class AudioEngine:
     def __init__(self, mode="file", path=None, samplerate=None, blocksize=1024,
                  device=None, loop=False):
