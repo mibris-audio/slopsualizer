@@ -6,6 +6,8 @@ from .theme import Theme, get_theme
 DEFAULT_CONFIG = {
     "window": {"width": 1600, "height": 900, "fps": 60},
     "theme": "neon-dark",
+    "theme_overrides": {},
+    "overrides": {"main": "", "all_modules": ""},
     "background_image": "",
     "fonts_dir": "assets/fonts",
     "grid": {"cols": 2, "rows": 2, "gap": 16, "margin": 24},
@@ -54,6 +56,7 @@ class Config:
         self.fonts_dir = data.get("fonts_dir", "assets/fonts")
         self.grid = data.get("grid", DEFAULT_CONFIG["grid"])
         self.modules = data.get("modules", DEFAULT_CONFIG["modules"])
+        self.overrides = data.get("overrides", DEFAULT_CONFIG["overrides"])
 
     def resolve_color(self, value, fallback="#ffffff"):
         if isinstance(value, str) and value in ("accent", "accent2", "text", "panel", "background"):

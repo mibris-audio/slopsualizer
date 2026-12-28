@@ -9,12 +9,12 @@ import pygame
 from ..anim import ease_out_cubic
 from ..config import DEFAULT_CONFIG, Config, _hex_to_rgb
 from ..layout import compute_rects
-from ..modules import REGISTRY
+from ..modules import REGISTRY, LABELS
 from ..theme import THEMES
 from .widgets import Button, ColorInput, Dropdown, Slider, TextInput, Toggle, rgb_to_hex
 
 SECTIONS = ["General", "Theme", "Colors", "Background & Font", "Modules"]
-MODULE_LABELS = {"oscilloscope": "Oscilloscope", "spectrogram": "Spectrogram", "title": "Title"}
+MODULE_LABELS = LABELS
 
 
 class FakeEngine:
@@ -293,8 +293,16 @@ class GuiApp:
         grid = dict(cfg.grid)
         grid["_modules"] = [m for m in cfg.modules if m.get("enabled", True)]
         rects = compute_rects(grid, pv.get_width(), pv.get_height())
+        from ..runtime import RuntimeState
+        from ..config import _hex_to_rgb
+        runtime = getattr(self, "_pv_runtime", None) or RuntimeState(120)
+        self._pv_runtime = runtime
+        resolver = lambda spec, key, fallback=None: cfg.resolve_color(
+            (spec or {}).get(key) or (fallback or key))
         ctx = type("Ctx", (), {"config": cfg, "engine": self.engine, "title_text": "preview",
-                               "get_font": staticmethod(lambda size: pygame.font.Font(None, max(10, size // 4)))})()
+                               "runtime": runtime, "hud_buttons": [],
+                               "resolve_color": staticmethod(resolver),
+                               "get_font": staticmethod(lambda size, bold=False, italic=False: pygame.font.Font(None, max(10, size // 4)))})()
         while len(self._pv_cache) < len(rects):
             spec = grid["_modules"][len(self._pv_cache)]
             self._pv_cache.append(REGISTRY[spec["type"]](spec))
@@ -337,6 +345,6 @@ def run_gui(args):
     engine = AudioEngine(mode=args.input, path=args.audio, device=args.device, loop=args.loop)
     engine.start()
     try:
-        Renderer(config, engine, title_text=title).run()
+        Renderer(config, engine, title_text=title, config_path=app.config_path).run()
     finally:
         engine.stop()

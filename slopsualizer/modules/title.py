@@ -5,19 +5,14 @@ from .base import Module
 
 class TitleModule(Module):
     def draw(self, surface, rect, ctx):
-        cfg = ctx.config
-        theme = cfg.theme
+        self.draw_panel(surface, rect, ctx)
         x, y, w, h = rect
-        radius = theme.corner_radius_for(w, h)
-        panel = pygame.Surface((w, h), pygame.SRCALPHA)
-        pygame.draw.rect(panel, (*cfg.resolve_color("panel"), theme.panel_alpha),
-                         panel.get_rect(), border_radius=radius)
-        surface.blit(panel, (x, y))
-        color = cfg.resolve_color(self.spec.get("color", "text"))
-        font = ctx.get_font(int(self.spec.get("font_size", 64)))
-        text = ctx.title_text
-        rendered = font.render(text, True, color)
+        color = ctx.resolve_color(self.spec, "color", "text")
+        font = ctx.get_font(int(self.spec.get("font_size", 64)),
+                            bool(self.spec.get("bold", False)), bool(self.spec.get("italic", False)))
+        rendered = font.render(ctx.title_text, True, color)
         align = self.spec.get("align", "center")
+        radius = ctx.config.theme.corner_radius_for(w, h)
         tx = x + w / 2 - rendered.get_width() / 2
         if align == "left":
             tx = x + max(16, radius // 2)

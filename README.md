@@ -90,6 +90,25 @@ Modules are placed on a grid (`grid.cols` x `grid.rows`) via each module's `cell
 - **Title** (song name) — top right, custom font from `assets/fonts`
 - **Spectrogram** — bottom right
 
+## Fonts
+
+Drop `.ttf`/`.otf` files into **`assets/fonts/`** (that path is editable in the config and in the in-app settings). The first font found there is used for text modules. A free monospace font (DejaVu Sans Mono, permissive Bitstream Vera license — see `assets/fonts/DejaVu-FONT-LICENSE.txt`) is bundled and used for all UI text. Title and BPM modules have `bold` and `italic` options.
+
+## Modules
+
+Available module types: **oscilloscope**, **spectrogram**, **title**, **frequency bars**, **spectrum line**, **spectrum dots** (invisible line with theme-shaped markers riding it), **BPM**, **blink light**, **pulse shape**, **spinning shape** — the last three are driven by the BPM.
+
+## Live editing in the running visualizer
+
+The display stays completely clean (no HUD) until you hover:
+
+- **Bottom shelf** — hover the bottom edge to reveal the `+ modules` tab; click it to unfold a shelf with every module type. Drag a module from the shelf onto a grid cell to place it there. Drag existing modules between cells to rearrange.
+- **Per-module edit** — hover a module to reveal a small button at its top-right; click it for that module's colors, options, bold/italic, remove.
+- **Settings (gear)** — hover the top-right corner for the gear button. Popup includes fonts folder, background image path, theme, and color overrides. Override precedence: **Main (whole program) > All Modules > module-specific > theme** — Main and All Modules overwrite any per-module color picks.
+- **BPM module** — shows `123BPM`; hover it to reveal `+`/`-` buttons (20–300 BPM), live at runtime.
+
+`ESC` closes popups, then quits. Settings has a **Save config** button that writes the JSON config.
+
 ## Customization
 
 Copy `config.default.json` to `config.json` and edit:

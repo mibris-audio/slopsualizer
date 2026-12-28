@@ -51,7 +51,7 @@ def main():
     engine = AudioEngine(mode=args.input, path=args.audio, device=args.device, loop=args.loop)
     engine.start()
     try:
-        Renderer(config, engine, title_text=title).run()
+        Renderer(config, engine, title_text=title, config_path=args.config or "config.json").run()
     finally:
         engine.stop()
 
