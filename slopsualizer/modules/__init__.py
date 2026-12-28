@@ -18,6 +18,7 @@ from .oscilloscope import OscilloscopeModule
 from .pulse import PulseModule
 from .radial import RadialBarsModule
 from .ring import RingModule
+from .song import ClockDotsModule, ClockTextModule, SongDotsModule, SongProgressModule, SongTimerModule
 from .spectrogram import SpectrogramModule
 from .spin import SpinModule
 from .spectrum_dots import SpectrumDotsModule
@@ -31,6 +32,11 @@ from .wave_dots import WaveDotsModule
 REGISTRY = {
     "oscilloscope": OscilloscopeModule,
     "spectrogram": SpectrogramModule,
+    "song_progress": SongProgressModule,
+    "song_timer": SongTimerModule,
+    "clock_text": ClockTextModule,
+    "clock_dots": ClockDotsModule,
+    "song_dots": SongDotsModule,
     "input": InputModule,
     "label": LabelModule,
     "bars": BarsModule,
@@ -75,6 +81,11 @@ REGISTRY = {
 LABELS = {
     "oscilloscope": "Waveform scope",
     "spectrogram": "Spectrogram history",
+    "song_progress": "Song progress",
+    "song_timer": "Song timer",
+    "clock_text": "Clock (text)",
+    "clock_dots": "Clock (dots)",
+    "song_dots": "Song timer (dots)",
     "input": "Song title (file name)",
     "label": "Custom text",
     "bars": "EQ bars",
@@ -121,6 +132,11 @@ def default_spec(mtype):
     defaults = {
         "oscilloscope": {"color": "accent", "line_width": 3},
         "spectrogram": {"color": "accent2", "color2": "accent", "bins": 64},
+        "song_progress": {"color": "accent"},
+        "song_timer": {"color": "text", "font_size": 36, "bold": False, "italic": False},
+        "clock_text": {"color": "text", "font_size": 48, "bold": False, "italic": False},
+        "clock_dots": {"color": "accent", "color2": "accent2", "dot_size": 0.8},
+        "song_dots": {"color": "accent", "color2": "accent2", "dot_size": 0.8},
         "input": {"color": "text", "font_size": 64, "align": "center", "bold": False, "italic": False},
         "label": {"text": "text", "color": "text", "color2": "accent", "font_size": 40,
                   "align": "center", "bold": False, "italic": False, "effect": "none"},

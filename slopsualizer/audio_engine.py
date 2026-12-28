@@ -1,5 +1,6 @@
 import sys
 import threading
+import time
 
 import numpy as np
 import soundfile as sf
@@ -81,6 +82,8 @@ class AudioEngine:
         self._recorder = None
         self._loop_thread = None
         self.paused = False
+        self.position = 0
+        self._start_time = None
 
     def set_paused(self, paused):
         self.paused = paused
@@ -141,6 +144,7 @@ class AudioEngine:
                 callback=self._input_callback,
             )
         self.running = True
+        self._start_time = time.time()
         self.stream.start()
 
     def _start_system_windows(self):
@@ -211,19 +215,39 @@ class AudioEngine:
             self._file = None
 
     def _playback_callback(self, outdata, frames, time_info, status):
-        data, finished = self._file.read(frames, dtype="float32", always_2d=True)
-        if data.shape[0] < frames:
+        data = self._file.read(frames, dtype="float32", always_2d=True)
+        finished = data.shape[0] < frames
+        if finished:
             outdata[:data.shape[0]] = data
             outdata[data.shape[0]:] = 0
         else:
             outdata[:] = data
         self._push(data.mean(axis=1))
+        self.position += data.shape[0]
         if finished:
             if self.loop:
                 self._file.seek(0)
+                self.position = 0
             else:
                 self.finished = True
                 raise self._sd.CallbackStop()
+
+    def progress(self):
+        if self._file is not None and self._file.frames > 0:
+            return min(1.0, self.position / self._file.frames)
+        return 0.0
+
+    def duration(self):
+        if self._file is not None:
+            return self._file.frames / max(1, self.samplerate)
+        return 0.0
+
+    def elapsed_time(self):
+        if self._file is not None:
+            return self.position / max(1, self.samplerate)
+        if self._start_time is not None:
+            return time.time() - self._start_time
+        return 0.0
 
     def _input_callback(self, indata, frames, time_info, status):
         self._push(indata[:, 0].copy())
