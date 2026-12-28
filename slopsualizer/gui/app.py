@@ -124,9 +124,14 @@ class GuiApp:
         self._draw_section(colors, dt)
         self._draw_preview(colors, dt)
         self._draw_bottom_bar(colors)
-        for w in self.sidebar_widgets + self.section_widgets + self.bottom_widgets:
-            w.update(dt, mouse)
-            w.draw(self.screen, None, colors)
+        allw = self.sidebar_widgets + self.section_widgets + self.bottom_widgets
+        for w in allw:
+            if not getattr(w, "open", False):
+                w.update(dt, mouse)
+                w.draw(self.screen, None, colors)
+        for w in allw:
+            if getattr(w, "open", False):
+                w.draw(self.screen, None, colors)
         if self.status and time.time() - self.status_t < 3:
             f = pygame.font.Font(None, 18)
             surf = f.render(self.status, True, colors["accent"])
@@ -203,8 +208,8 @@ class GuiApp:
         self.section_widgets.append(Slider(x, y + 288, w, "grid margin", 0, 96, grid["margin"], lambda v: grid.__setitem__("margin", int(v))))
 
     def _section_audio(self, surf, x, y, w):
-        audio = self.data.setdefault("audio", {"mode": "mic", "path": "", "loop": False, "device": None})
-        modes = ["mic", "file"]
+        audio = self.data.setdefault("audio", {"mode": "system", "path": "", "loop": False, "device": None})
+        modes = ["system", "mic", "file"]
         self.section_widgets.append(Dropdown(x, y + 20, w, "audio source", modes,
                                              modes.index(audio.get("mode", "mic")),
                                              lambda v: audio.__setitem__("mode", v)))

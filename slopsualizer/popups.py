@@ -20,7 +20,7 @@ def settings_widgets(renderer, x, y, w):
     col_w = (w - 24) // 2
     rx = x + col_w + 24
 
-    modes = ["mic", "file"]
+    modes = ["system", "mic", "file"]
     widgets.append(Dropdown(x, y + 24, col_w, "audio source", modes,
                             modes.index(audio.get("mode", "mic")), renderer.set_audio_mode))
     widgets.append(TextInput(x, y + 78, col_w, "audio file path", audio.get("path", ""),

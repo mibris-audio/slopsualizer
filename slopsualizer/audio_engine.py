@@ -1,3 +1,4 @@
+import sys
 import threading
 
 import numpy as np
@@ -21,12 +22,32 @@ def list_devices():
     return sd.query_devices()
 
 
+def find_loopback_device(sd):
+    for i, dev in enumerate(sd.query_devices()):
+        name = dev["name"].lower()
+        if dev["max_input_channels"] > 0 and any(
+                k in name for k in ("loopback", "blackhole", "monitor", "stereo mix")):
+            return i
+    return None
+
+
+def loopback_guidance():
+    if sys.platform.startswith("win"):
+        return "WASAPI loopback should work automatically on Windows."
+    if sys.platform == "darwin":
+        return ("No loopback device found. Install BlackHole (free, "
+                "https://existential.audio/blackhole/) and select it as the audio device.")
+    return ("No loopback device found. On Linux, enable the PulseAudio/PipeWire monitor source "
+            "(e.g. 'pavucontrol > Recording', or load module 'module-alsa-sink' monitor), "
+            "or pick your sound card's 'Monitor' input as the device.")
+
+
 def engine_from_config(config):
     audio = config.data.get("audio", {})
-    mode = audio.get("mode", "mic")
+    mode = audio.get("mode", "system")
     path = audio.get("path") or None
     if mode == "file" and not path:
-        mode = "mic"
+        mode = "system"
     engine = AudioEngine(mode=mode, path=path,
                          device=audio.get("device"), loop=audio.get("loop", False))
     engine.sensitivity = float(config.data.get("sensitivity", 4.0))
@@ -64,6 +85,31 @@ class AudioEngine:
                 blocksize=self.blocksize,
                 device=self.device,
                 callback=self._playback_callback,
+            )
+        elif self.mode == "system":
+            extra = None
+            device = self.device
+            if sys.platform.startswith("win"):
+                extra = sd.WasapiSettings(loopback=True)
+                if device is None:
+                    device = sd.default.device[1]
+                info = sd.query_devices(device, kind="input")
+            else:
+                if device is None:
+                    device = find_loopback_device(sd)
+                if device is None:
+                    raise RuntimeError(loopback_guidance())
+                info = sd.query_devices(device, kind="input")
+            self.samplerate = int(info["default_samplerate"])
+            channels = max(1, min(2, int(info["max_input_channels"])))
+            self.ring = np.zeros(self.samplerate * 2, dtype=np.float32)
+            self.stream = sd.InputStream(
+                samplerate=self.samplerate,
+                channels=channels,
+                blocksize=self.blocksize,
+                device=device,
+                callback=self._input_callback,
+                extra_settings=extra,
             )
         else:
             if self.device is not None:

@@ -24,12 +24,7 @@ class Renderer:
         self.runtime = RuntimeState(config.data.get("bpm", 120))
         self.runtime.overrides.update(config.overrides)
         pygame.init()
-        pygame.display.init()
-        self.screen = pygame.display.set_mode(
-            (config.window["width"], config.window["height"]),
-            pygame.NOFRAME,
-        )
-        pygame.display.set_caption("slopsualizer")
+        self.win = None
         self.apply_window_mode(self.config.data.get("window_mode", "borderless"))
         self.clock = pygame.time.Clock()
         self.fonts = {}
@@ -53,11 +48,17 @@ class Renderer:
 
     def apply_window_mode(self, mode):
         self.config.data["window_mode"] = mode
-        flags = {"fullscreen": pygame.FULLSCREEN,
-                 "borderless": pygame.NOFRAME,
-                 "windowed": pygame.RESIZABLE}.get(mode, pygame.NOFRAME)
-        self.screen = pygame.display.set_mode(
-            (self.config.window["width"], self.config.window["height"]), flags)
+        w, h = self.config.window["width"], self.config.window["height"]
+        if self.win is not None:
+            self.win.destroy()
+        if mode == "fullscreen":
+            self.win = pygame.Window(size=(w, h))
+            self.win.set_fullscreen(True)
+        elif mode == "windowed":
+            self.win = pygame.Window(size=(w, h), resizable=True)
+        else:
+            self.win = pygame.Window(size=(w, h), borderless=True)
+        self.screen = self.win.get_surface()
         self.reload_background()
         self.rebuild_modules()
 
@@ -257,10 +258,18 @@ class Renderer:
                     elif not clicked:
                         if self._corner_resize_zone(event.pos):
                             self.drag = {"kind": "winresize"}
+                        elif (self.config.data.get("window_mode") == "borderless"
+                              and event.pos[1] <= 30):
+                            pos = self.win.position
+                            self.drag = {"kind": "winmove",
+                                         "grab": (pos[0] - event.pos[0], pos[1] - event.pos[1])}
                         else:
                             self._module_press(event.pos)
                 elif event.type == pygame.MOUSEMOTION:
-                    if self.drag and self.drag.get("kind") == "winresize":
+                    if self.drag and self.drag.get("kind") == "winmove":
+                        g = self.drag["grab"]
+                        self.win.position = (event.pos[0] + g[0], event.pos[1] + g[1])
+                    elif self.drag and self.drag.get("kind") == "winresize":
                         nw = max(640, event.pos[0])
                         nh = max(360, event.pos[1])
                         if abs(nw - self.config.window["width"]) > 3 or abs(nh - self.config.window["height"]) > 3:
@@ -269,13 +278,16 @@ class Renderer:
                             self.apply_window_mode(self.config.data.get("window_mode", "borderless"))
                 elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
                     self._drop(event.pos)
-                elif event.type == pygame.VIDEORESIZE:
-                    self.config.window["width"], self.config.window["height"] = event.size
-                    self.config.data["window"]["width"], self.config.data["window"]["height"] = event.size
+                elif event.type == pygame.VIDEORESIZE or event.type == getattr(pygame, "WINDOWRESIZED", -1):
+                    size = getattr(event, "size", None) or (event.x, event.y)
+                    self.config.window["width"], self.config.window["height"] = size
+                    self.config.data["window"]["width"], self.config.data["window"]["height"] = size
                     self.reload_background()
                     self.rebuild_modules()
                 if self.popup is not None:
-                    for w in self.popup_widgets:
+                    open_dds = [w for w in self.popup_widgets if getattr(w, "open", False)]
+                    targets = open_dds if open_dds else self.popup_widgets
+                    for w in targets:
                         if w.handle(event):
                             break
             self._update_hover()
@@ -303,7 +315,7 @@ class Renderer:
             self._draw_hud(ctx)
             if self.popup is not None:
                 self._draw_popup(ctx)
-            pygame.display.flip()
+            self.win.flip()
         pygame.quit()
 
     def _update_hover(self):
@@ -330,6 +342,9 @@ class Renderer:
             return "quit"
         if gear.collidepoint(pos):
             self.popup = {"kind": "settings"}
+            return True
+        if self.shelf_open and self._shelf_close_rect().collidepoint(pos):
+            self.shelf_open = False
             return True
         if self._shelf_tab_rect().collidepoint(pos):
             self.shelf_open = not self.shelf_open
@@ -370,7 +385,7 @@ class Renderer:
         if self.drag is None:
             return
         drag, self.drag = self.drag, None
-        if drag["kind"] == "winresize":
+        if drag["kind"] in ("winresize", "winmove"):
             return
         w, h = self.screen.get_size()
         if 0 <= pos[0] <= w and 0 <= pos[1] <= h - 90 or drag["kind"] == "move":
@@ -403,6 +418,10 @@ class Renderer:
         r = self._shelf_rect()
         return pygame.Rect(16 + i * 118, r.bottom - 66, 108, 52)
 
+    def _shelf_close_rect(self):
+        r = self._shelf_rect()
+        return pygame.Rect(r.right - 44, r.top + 10, 30, 30)
+
     def _draw_hud(self, ctx):
         w, h = self.screen.get_size()
         hot_bottom = self.mouse[1] > h - 70 or self.shelf_open
@@ -417,6 +436,11 @@ class Renderer:
             r = self._shelf_rect()
             pygame.draw.rect(self.screen, self.resolve_color(None, "panel", "panel"), r)
             pygame.draw.line(self.screen, self.resolve_color(None, "accent", "accent"), r.topleft, r.topright, 2)
+            cr = self._shelf_close_rect()
+            pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"), cr, border_radius=6)
+            f0 = self.ui_font(18)
+            x = f0.render("x", True, self.resolve_color(None, "background", "#000000"))
+            self.screen.blit(x, (cr.centerx - x.get_width() // 2, cr.centery - x.get_height() // 2))
             for i, (mtype, cls) in enumerate(REGISTRY.items()):
                 ir = self._shelf_item_rect(i)
                 pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"), ir, width=1, border_radius=8)
@@ -495,12 +519,20 @@ class Renderer:
             new_widgets = settings_widgets(self, px + 20, py + 50, pw - 40)
         else:
             new_widgets = module_widgets(self, px + 20, py + 50, pw - 40, self.popup["spec"])
-        for old, new in zip(self.popup_widgets, new_widgets):
-            if type(old) is type(new):
+        old_by_key = {}
+        for old in self.popup_widgets:
+            old_by_key[(type(old).__name__, getattr(old, "label", None))] = old
+        for new in new_widgets:
+            old = old_by_key.get((type(new).__name__, getattr(new, "label", None)))
+            if old is not None:
                 for attr in ("open", "dragging", "focused", "value", "index"):
                     if hasattr(old, attr) and hasattr(new, attr):
                         setattr(new, attr, getattr(old, attr))
         self.popup_widgets = new_widgets
         for widget in self.popup_widgets:
-            widget.update(1 / 60, self.mouse)
-            widget.draw(self.screen, None, colors)
+            if not getattr(widget, "open", False):
+                widget.update(1 / 60, self.mouse)
+                widget.draw(self.screen, None, colors)
+        for widget in self.popup_widgets:
+            if getattr(widget, "open", False):
+                widget.draw(self.screen, None, colors)
