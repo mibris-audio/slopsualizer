@@ -45,8 +45,9 @@ class Matrix3DModule(Module):
                 if not (0 <= px < 1 and 0 <= py < 1):
                     continue
                 depth = (rz2 + 1) / 2
-                color = tuple(int(c1[k] + (c2[k] - c1[k]) * depth) for k in range(3))
-                d = base * (0.6 + 0.6 * depth)
+                bright = max(0.0, min(1.0, depth * 0.6 + max(0.0, z) * 0.6))
+                color = tuple(int(c1[k] + (c2[k] - c1[k]) * bright) for k in range(3))
+                d = base * (0.6 + 0.6 * max(depth, max(0.0, z)))
                 cx = x + pad + px * span_x
                 cy = y + pad + py * span_y
                 self.themed_shape(surface, color, (cx - d / 2, cy - d / 2, d, d), ctx,
