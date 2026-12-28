@@ -6,11 +6,63 @@ A minimalist, customizable live music visualizer written in Python (pygame + num
 
 ## Install
 
+### For experienced users
+
 ```bash
 pip install -r requirements.txt
 ```
 
-`sounddevice` also needs the system PortAudio library (e.g. `sudo apt-get install libportaudio2` on Debian/Ubuntu, or `brew install portaudio` on macOS). Everything runs fully offline once installed.
+PortAudio ships inside the `sounddevice` wheel on **Windows and macOS**, so nothing else is needed there. On **Linux** install the system package first: `sudo apt-get install libportaudio2` (Debian/Ubuntu), `sudo dnf install portaudio` (Fedora), `sudo pacman -S portaudio` (Arch), or `brew install portaudio` (macOS with Homebrew). Everything runs fully offline once installed.
+
+### Step-by-step for beginners
+
+The only system requirement is **Python 3.10 or newer**. PortAudio itself is **fully compatible with Windows** — on Windows and macOS it is bundled automatically with the `sounddevice` package, so you do not need to install anything else. On Linux you need one extra system package (see below).
+
+**1. Install Python**
+
+- **Windows:** Download the latest Python 3 installer from [python.org/downloads](https://www.python.org/downloads/) and run it. **Important:** tick the checkbox *"Add Python to PATH"* on the first screen of the installer, then click *"Install Now"*. To check it worked, open *Command Prompt* (press `Win`, type `cmd`, press Enter) and run:
+  ```
+  python --version
+  ```
+  It should print something like `Python 3.12.x`.
+- **macOS:** Download the installer from [python.org/downloads/macos](https://www.python.org/downloads/macos/) and run it. To check, open *Terminal* and run `python3 --version`.
+- **Linux (Debian/Ubuntu):** Python 3 is usually preinstalled; check with `python3 --version`. If missing: `sudo apt-get install python3 python3-pip`.
+
+**2. Download the project**
+
+Click the green **<> Code** button on the GitHub page and choose **Download ZIP**, then unzip it. Or, if you have git installed, run:
+
+```
+git clone https://github.com/mibris-audio/slopsualizer.git
+```
+
+Open a terminal/command prompt **inside the unzipped `slopsualizer` folder** (on Windows: right-click the folder while holding `Shift` and choose *"Open in Terminal"*; on macOS: right-click the folder and choose *"Services > New Terminal at Folder"*).
+
+**3. Install the Python libraries**
+
+In that folder, run:
+
+- Windows: `pip install -r requirements.txt`
+- macOS/Linux: `python3 -m pip install -r requirements.txt`
+
+**4. Linux only: install PortAudio**
+
+```
+sudo apt-get install libportaudio2      # Debian/Ubuntu
+sudo dnf install portaudio               # Fedora
+sudo pacman -S portaudio                 # Arch
+```
+
+(On Windows and macOS this step is **not needed** — the library is already included.)
+
+**5. Run it**
+
+```
+python -m slopsualizer --audio path/to/song.mp3        # Windows
+python3 -m slopsualizer --audio path/to/song.mp3       # macOS/Linux
+```
+
+Everything runs fully offline once installed.
 
 ## Run
 
