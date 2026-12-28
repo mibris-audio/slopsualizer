@@ -1,0 +1,244 @@
+import os
+import sys
+import threading
+import time
+
+os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import numpy as np
+import pygame
+
+from slopsualizer.config import Config
+from slopsualizer.modules import REGISTRY, LABELS, default_spec
+from slopsualizer.popups import settings_widgets, module_widgets
+from slopsualizer.runtime import RuntimeState, bpm_from_taps
+from slopsualizer.audio_engine import AudioEngine
+
+
+def fake_engine():
+    sr = 44100
+    t = np.linspace(0, 8, sr * 4)
+    wave = (0.4 * np.sin(2 * np.pi * 220 * t) + 0.25 * np.sin(2 * np.pi * 440 * t)
+            + 0.15 * np.sin(2 * np.pi * 880 * t)).astype(np.float32)
+    fft = np.abs(np.fft.rfft(wave[:4096] * np.hanning(4096)))
+    eng = AudioEngine(mode="mic")
+    eng.ring = np.zeros(eng.samplerate * 2, dtype=np.float32)
+    eng._push(wave[:8192])
+    eng.get_spectrum = lambda b: np.clip((fft[: b * 8].reshape(b, 8).max(axis=1) / 512) * 4, 0, 1).astype(np.float32)
+    eng.get_waveform = lambda n: wave[:n]
+    return eng
+
+
+def test_every_module_draws_and_has_popup():
+    cfg = Config.load(None)
+    pygame.init()
+    pygame.display.set_mode((640, 400))
+    eng = fake_engine()
+    rt = RuntimeState(120)
+    resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
+    ctx = SimpleNamespace_ctx(cfg, eng, rt, resolver)
+    r = make_renderer_stub(cfg, eng, rt, resolver)
+    for mtype, cls in REGISTRY.items():
+        spec = default_spec(mtype)
+        spec["cell"] = {"col": 0, "row": 0, "col_span": 4, "row_span": 4}
+        mod = cls(spec)
+        for frame in range(30):
+            mod.update(1 / 120, eng, ctx)
+            layer = pygame.Surface((320, 240), pygame.SRCALPHA)
+            mod.draw(layer, (0, 0, 320, 240), ctx)
+            if hasattr(mod, "draw_hud"):
+                mod.draw_hud(pygame.display.get_surface(), (0, 0, 320, 240), ctx)
+        assert layer.get_flags() is not None
+        ws = module_widgets(r, 20, 50, 440, spec)
+        labels = [getattr(w, "label", "") for w in ws]
+        assert "panel alpha" in labels, f"{mtype}: missing panel alpha slider"
+        assert any("Remove" in str(getattr(w, "label", "")) for w in ws), f"{mtype}: missing remove"
+        print(f"  module {mtype:15s} OK ({len(ws)} popup widgets)")
+    pygame.quit()
+
+
+def SimpleNamespace_ctx(cfg, eng, rt, resolver):
+    from types import SimpleNamespace
+    return SimpleNamespace(config=cfg, engine=eng, title_text="test",
+                           get_font=lambda s, bold=False, italic=False: pygame.font.Font(None, s),
+                           resolve_color=resolver, runtime=rt, hud_buttons=[],
+                           cell_rect=lambda c, r: (0, 0, 100, 100))
+
+
+def make_renderer_stub(cfg, eng, rt, resolver):
+    from slopsualizer.renderer import Renderer
+    from slopsualizer.gui.widgets import TextInput
+    r = Renderer.__new__(Renderer)
+    r.config = cfg
+    r.engine = eng
+    r.title_text = "test"
+    r.config_path = "/tmp/full_test_cfg.json"
+    r.runtime = rt
+    r.fonts = {}
+    r.font_files = []
+    r.background = None
+    r.win = None
+    r.screen = pygame.display.get_surface()
+    r.mouse = (0, 0)
+    r.hover_index = None
+    r.shelf_open = False
+    r.shelf_anim = 0.0
+    r.shelf_scroll = 0
+    r.shelf_query = ""
+    r.shelf_search = TextInput(16, 0, 240, "search", "", lambda v: None)
+    r.drag = None
+    r.popup = None
+    r.popup_widgets = []
+    r.popup_close_rect = None
+    r._popup_key = None
+    r.hud_buttons = []
+    r.gear_hover = 0.0
+    r.quit_hover = 0.0
+    r.pause_hover = 0.0
+    r.settle = {}
+    r.error_pulse = {}
+    r._module_errors = {}
+    r.countdown_end = None
+    r.audio_status = ""
+    r.browse_open = False
+    r.browse_folder = "."
+    r.rebuild_modules()
+    return r
+
+
+def test_integration_loop():
+    from slopsualizer.renderer import Renderer
+    cfg = Config.load(None)
+    cfg.data["window"] = {"width": 1280, "height": 720, "fps": 120}
+    cfg.window = cfg.data["window"]
+    eng = fake_engine()
+    r = Renderer(cfg, eng, title_text="integration", config_path="/tmp/full_test_cfg.json")
+    W, H = 1280, 720
+    errors = []
+    for mode in ("fullscreen", "windowed", "borderless"):
+        r.apply_window_mode(mode)
+    r.set_resolution("1280x720")
+    r.set_sensitivity(8.0)
+    r.set_grid("cols", 8)
+    r.set_grid("cols", 16)
+    assert r.config.window["width"] == 1280 and r.engine.sensitivity == 8.0
+
+    def script():
+        time.sleep(0.3)
+        def post(t, **kw):
+            pygame.event.post(pygame.event.Event(t, **kw))
+        def move(x, y):
+            post(pygame.MOUSEMOTION, pos=(x, y), buttons=(0, 0, 0), rel=(0, 0))
+        def down(x, y):
+            post(pygame.MOUSEBUTTONDOWN, pos=(x, y), button=1)
+        def up(x, y):
+            post(pygame.MOUSEBUTTONUP, pos=(x, y), button=1)
+        try:
+            move(W // 2, H - 10); down(W // 2, H - 10); up(W // 2, H - 10)  # open shelf
+            time.sleep(0.4)
+            assert r.shelf_open
+            item = r._shelf_abs_items()[0][1]
+            move(item.centerx, item.centery); down(item.centerx, item.centery)  # grab first shelf item
+            move(W // 2, 200); up(W // 2, 200)  # drop on grid
+            time.sleep(0.3)
+            n_after_add = len(r.config.modules)
+            gear = pygame.Rect(W - 96, 8, 36, 36)
+            move(gear.centerx, gear.centery); down(gear.centerx, gear.centery); up(gear.centerx, gear.centery)
+            time.sleep(0.4)
+            assert r.popup is not None and r.popup["kind"] == "settings", f"popup={r.popup}"
+            for _ in range(3):
+                move(400 + _ * 30, 300); down(400 + _ * 30, 300); up(400 + _ * 30, 300)
+                time.sleep(0.05)
+            post(pygame.KEYDOWN, key=pygame.K_ESCAPE, unicode="")
+            time.sleep(0.3)
+            assert r.popup is None
+            rect0 = r.rects[0]
+            move(rect0[0] + 40, rect0[1] + 40); time.sleep(0.2)  # hover module
+            down(rect0[0] + 40, rect0[1] + 40); move(rect0[0] + 200, rect0[1] + 100); up(rect0[0] + 200, rect0[1] + 100)
+            time.sleep(0.2)
+            pause = pygame.Rect(W - 140, 8, 36, 36)
+            move(pause.centerx, pause.centery); down(pause.centerx, pause.centery); up(pause.centerx, pause.centery)
+            time.sleep(0.2)
+            assert r.runtime.paused
+            move(pause.centerx, pause.centery); down(pause.centerx, pause.centery); up(pause.centerx, pause.centery)
+            post(pygame.MOUSEWHEEL, y=-3)
+            post(pygame.QUIT)
+            print(f"  integration OK, modules after shelf-add: {n_after_add}")
+        except Exception as exc:
+            errors.append(exc)
+
+    th = threading.Thread(target=script, daemon=True)
+    th.start()
+    try:
+        r.run()
+    except Exception as exc:
+        errors.append(exc)
+    th.join(timeout=10)
+    assert not errors, f"integration errors: {errors}"
+    assert len(r.config.modules) == 9, f"shelf drop should add one module, got {len(r.config.modules)}"
+
+
+def test_misc():
+    from slopsualizer.gui.app import GuiApp
+    from types import SimpleNamespace
+    args = SimpleNamespace(config=None, title=None)
+    app = GuiApp(args, config_path="/tmp/full_test_gui.json")
+    for section in ["General", "Audio", "Theme", "Colors", "Background & Font", "Modules"]:
+        app._switch(section)
+        app.sidebar_widgets, app.section_widgets, app.bottom_widgets = [], [], []
+        app.draw(pygame.mouse.get_pos(), 1 / 60)
+        app.all_widgets = app.sidebar_widgets + app.section_widgets + app.bottom_widgets
+    app.save()
+    assert os.path.exists("/tmp/full_test_gui.json")
+    pygame.quit()
+    assert abs(bpm_from_taps([0, 0.4, 0.8, 1.2]) - 150.0) < 0.01
+    print("  gui sections + bpm math OK")
+
+
+def test_cable_and_countdown():
+    cfg = Config.load(None)
+    pygame.init()
+    pygame.display.set_mode((640, 400))
+    eng = fake_engine()
+    rt = RuntimeState(120)
+    resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
+    r = make_renderer_stub(cfg, eng, rt, resolver)
+    ctx = SimpleNamespace_ctx(cfg, eng, rt, resolver)
+    for col in (0, 10):
+        a = default_spec("anchor")
+        a["cell"] = {"col": col, "row": 4, "col_span": 1, "row_span": 1}
+        cfg.modules.append(a)
+    cable = default_spec("cable")
+    cable["cell"] = {"col": 5, "row": 4, "col_span": 2, "row_span": 1}
+    cfg.modules.append(cable)
+    r.rebuild_modules()
+    mod = REGISTRY["cable"](cable)
+    layer = pygame.Surface((640, 400), pygame.SRCALPHA)
+    mod.draw(layer, (0, 0, 640, 400), ctx)
+    assert len(mod.anchors(ctx)) == 2
+    import pygame.surfarray as surfarray
+    assert surfarray.pixels_alpha(layer).any(), "cable should draw something"
+    a2 = default_spec("anchor")
+    a2["enabled"] = False
+    cfg.modules.append(a2)
+    assert len(mod.anchors(ctx)) == 2  # disabled one excluded only if disabled... it is excluded
+    cfg.modules.pop()
+    r.config.data["audio"] = {"mode": "file", "path": "x.wav", "countdown": 3}
+    r._start_engine_with_countdown()
+    assert r.countdown_end is not None, "countdown should defer engine start"
+    print("  cable auto-connect + countdown OK")
+    pygame.quit()
+
+
+if __name__ == "__main__":
+    print("== per-module draw/popup test ==")
+    test_every_module_draws_and_has_popup()
+    print("== gui + misc ==")
+    test_misc()
+    print("== integration loop ==")
+    test_integration_loop()
+    print("== cable + countdown ==")
+    test_cable_and_countdown()
+    print("FULL TEST PASSED")
