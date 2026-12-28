@@ -108,11 +108,15 @@ class GuiApp:
                     for w in self.all_widgets:
                         if w.handle(event):
                             break
+            from .widgets import transfer_state
+            prev = getattr(self, "_prev_all", [])
             self.sidebar_widgets = []
             self.section_widgets = []
             self.bottom_widgets = []
             self.draw(mouse, dt)
             self.all_widgets = self.sidebar_widgets + self.section_widgets + self.bottom_widgets
+            transfer_state(prev, self.all_widgets)
+            self._prev_all = self.all_widgets
             pygame.display.flip()
         pygame.quit()
         return self.run_requested

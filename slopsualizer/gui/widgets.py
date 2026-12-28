@@ -1,6 +1,16 @@
 import pygame
 
 
+def transfer_state(old_list, new_list):
+    old_by_key = {(type(o).__name__, getattr(o, "label", None)): o for o in old_list}
+    for new in new_list:
+        old = old_by_key.get((type(new).__name__, getattr(new, "label", None)))
+        if old is not None:
+            for attr in ("open", "dragging", "focused", "value", "index", "editing", "text"):
+                if hasattr(old, attr) and hasattr(new, attr):
+                    setattr(new, attr, getattr(old, attr))
+
+
 def hex_to_rgb(value):
     value = value.lstrip("#")
     if len(value) != 6:
@@ -94,7 +104,7 @@ class Toggle(Widget):
 
 
 class Slider(Widget):
-    def __init__(self, x, y, w, label, minimum, maximum, value, on_change, fmt="{}"):
+    def __init__(self, x, y, w, label, minimum, maximum, value, on_change, fmt="{}", step=None):
         super().__init__(x, y, w, 44)
         self.label = label
         self.minimum = minimum
@@ -102,31 +112,77 @@ class Slider(Widget):
         self.value = value
         self.on_change = on_change
         self.fmt = fmt
+        self.step = step
         self.dragging = False
+        self.editing = False
+        self.text = ""
+
+    def _snap(self, v):
+        if isinstance(self.minimum, int) and isinstance(self.maximum, int) and self.step is None:
+            return int(round(v))
+        if self.step is not None:
+            v = round(v / self.step) * self.step
+            v = round(v, 10)
+        return v
 
     def _set_from_x(self, mx):
         t = max(0.0, min(1.0, (mx - self.rect.x) / self.rect.width))
-        self.value = self.minimum + t * (self.maximum - self.minimum)
-        if isinstance(self.minimum, int) and isinstance(self.maximum, int):
-            self.value = int(round(self.value))
+        self.value = self._snap(self.minimum + t * (self.maximum - self.minimum))
+        self.value = max(self.minimum, min(self.maximum, self.value))
         self.on_change(self.value)
+
+    def _commit_text(self):
+        try:
+            v = float(self.text)
+        except ValueError:
+            self.editing = False
+            return
+        self.value = self._snap(max(self.minimum, min(self.maximum, v)))
+        if isinstance(self.minimum, int) and isinstance(self.maximum, int) and self.step is None:
+            self.value = int(self.value)
+        self.on_change(self.value)
+        self.editing = False
 
     def handle(self, event):
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and self.rect.collidepoint(event.pos):
-            self.dragging = True
-            self._set_from_x(event.pos[0])
+            if event.pos[0] >= self.rect.right - 56:
+                self.editing = True
+                self.text = self.fmt.format(self.value).replace("{", "").replace("}", "")
+                self.text = str(self.value)
+            else:
+                self.editing = False
+                self.dragging = True
+                self._set_from_x(event.pos[0])
             return True
         if event.type == pygame.MOUSEBUTTONUP and event.button == 1:
             self.dragging = False
-        if event.type == pygame.MOUSEMOTION and self.dragging:
+        if event.type == pygame.MOUSEMOTION and self.dragging and not self.editing:
             self._set_from_x(event.pos[0])
+            return True
+        if self.editing and event.type == pygame.KEYDOWN:
+            if event.key in (pygame.K_RETURN, pygame.K_ESCAPE):
+                if event.key == pygame.K_RETURN:
+                    self._commit_text()
+                else:
+                    self.editing = False
+            elif event.key == pygame.K_BACKSPACE:
+                self.text = self.text[:-1]
+            elif event.unicode and (event.unicode.isdigit() or event.unicode in ".-"):
+                if len(self.text) < 10:
+                    self.text += event.unicode
             return True
         return False
 
     def draw(self, surf, font, colors):
         f = pygame.font.Font(None, 18)
-        surf.blit(f.render(f"{self.label}: {self.fmt.format(self.value)}", True, colors["text"]),
-                  (self.rect.x, self.rect.y))
+        label = f"{self.label}: "
+        if self.editing:
+            val = self.text + "|"
+        else:
+            val = self.fmt.format(self.value)
+        surf.blit(f.render(label, True, colors["text"]), (self.rect.x, self.rect.y))
+        vw = f.render(val, True, colors["accent"] if self.editing else colors["text"])
+        surf.blit(vw, (self.rect.right - vw.get_width(), self.rect.y))
         track = pygame.Rect(self.rect.x, self.rect.y + 24, self.rect.width, 8)
         pygame.draw.rect(surf, colors["panel2"], track, border_radius=4)
         t = (self.value - self.minimum) / max(1e-9, self.maximum - self.minimum)

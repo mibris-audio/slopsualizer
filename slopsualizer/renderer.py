@@ -502,20 +502,20 @@ class Renderer:
 
     def _shelf_metrics(self):
         w, h = self.screen.get_size()
-        f = self.ui_font(15)
+        f = self.ui_font(17)
         items = []
-        x, y = 16, 46
-        row_h = 56
+        x, y = 20, 58
+        row_h = 66
         for mtype in REGISTRY:
             label = LABELS.get(mtype, mtype)
             tw = f.render(label, True, (255, 255, 255)).get_width()
-            bw = max(96, tw + 28)
-            if x > 16 and x + bw > w - 60:
-                x = 16
+            bw = max(120, tw + 40)
+            if x > 20 and x + bw > w - 70:
+                x = 20
                 y += row_h
-            items.append((mtype, pygame.Rect(x, y, bw, 48)))
-            x += bw + 10
-        shelf_h = min(h - 120, y - 46 + 48 + 14)
+            items.append((mtype, pygame.Rect(x, y, bw, 56)))
+            x += bw + 14
+        shelf_h = min(h - 110, y - 58 + 56 + 18)
         return items, shelf_h
 
     def _shelf_abs_items(self):
@@ -556,9 +556,9 @@ class Renderer:
             f0 = self.ui_font(18)
             x = f0.render("x", True, self.resolve_color(None, "background", "#000000"))
             self.screen.blit(x, (cr.centerx - x.get_width() // 2, cr.centery - x.get_height() // 2))
-            f = self.ui_font(15)
+            f = self.ui_font(17)
             for mtype, ir in self._shelf_abs_items():
-                pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"), ir, width=1, border_radius=8)
+                pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"), ir, width=1, border_radius=10)
                 label = LABELS.get(mtype, mtype)
                 t = f.render(label, True, self.resolve_color(None, "text", "text"))
                 self.screen.blit(t, (ir.centerx - t.get_width() // 2, ir.centery - t.get_height() // 2))
@@ -668,15 +668,8 @@ class Renderer:
             new_widgets = settings_widgets(self, px + 20, py + 50, pw - 40)
         else:
             new_widgets = module_widgets(self, px + 20, py + 50, pw - 40, self.popup["spec"])
-        old_by_key = {}
-        for old in self.popup_widgets:
-            old_by_key[(type(old).__name__, getattr(old, "label", None))] = old
-        for new in new_widgets:
-            old = old_by_key.get((type(new).__name__, getattr(new, "label", None)))
-            if old is not None:
-                for attr in ("open", "dragging", "focused", "value", "index"):
-                    if hasattr(old, attr) and hasattr(new, attr):
-                        setattr(new, attr, getattr(old, attr))
+        from .gui.widgets import transfer_state
+        transfer_state(self.popup_widgets, new_widgets)
         self.popup_widgets = new_widgets
         for widget in self.popup_widgets:
             if not getattr(widget, "open", False):

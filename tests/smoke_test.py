@@ -211,6 +211,15 @@ def main():
     s = Slider(0, 0, 100, "bars", 4, 128, 32, vals.append)
     s._set_from_x(50)
     assert isinstance(vals[-1], int), f"int slider must snap to whole numbers, got {vals[-1]!r}"
+    fs = Slider(0, 0, 100, "turns", 0.1, 4.0, 1.0, vals.append, step=0.1)
+    fs._set_from_x(33)
+    assert abs(vals[-1] - round(vals[-1] * 10) / 10) < 1e-9, f"float slider must snap to 0.1, got {vals[-1]}"
+    fs.editing = True
+    fs.text = "2"
+    for ch, key in ((".", pygame.K_PERIOD), ("7", pygame.K_7)):
+        fs.handle(pygame.event.Event(pygame.KEYDOWN, key=key, unicode=ch))
+    fs.handle(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN, unicode=""))
+    assert vals[-1] == 2.7, f"text entry should commit 2.7, got {vals[-1]}"
     assert r._corner_resize_zone((r.screen.get_width() - 5, r.screen.get_height() - 5))
     assert not r._corner_resize_zone((10, 10))
     r.config.data["window_mode"] = "windowed"

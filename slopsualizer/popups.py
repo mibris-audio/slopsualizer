@@ -108,7 +108,7 @@ def module_widgets(renderer, x, y, w, spec):
             if isinstance(value, float):
                 lo, hi = float(lo), float(hi)
                 widgets.append(Slider(x, cy, w, key, lo, hi, value,
-                                      lambda v, k=key: spec.__setitem__(k, float(v))))
+                                      lambda v, k=key: spec.__setitem__(k, float(v)), step=0.1))
             else:
                 widgets.append(Slider(x, cy, w, key, int(lo), int(hi), int(value),
                                       lambda v, k=key: spec.__setitem__(k, int(round(v)))))
