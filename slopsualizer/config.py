@@ -10,6 +10,7 @@ DEFAULT_CONFIG = {
     "sensitivity": 4.0,
     "auto_fit": True,
     "theme": "neon-dark",
+    "shape_theme": "squircle",
     "theme_overrides": {},
     "overrides": {"main": "", "all_modules": ""},
     "audio": {"mode": "system", "path": "", "loop": False, "device": None},
@@ -56,6 +57,7 @@ class Config:
             if hasattr(theme, key):
                 setattr(theme, key, value)
         self.theme: Theme = theme
+        self.shape_theme = data.get("shape_theme", "squircle")
         self.window = data.get("window", DEFAULT_CONFIG["window"])
         self.background_image = data.get("background_image", "")
         self.fonts_dir = data.get("fonts_dir", "assets/fonts")

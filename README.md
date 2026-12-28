@@ -38,7 +38,7 @@ Chosen live in the settings popup (top-right **gear** → audio source) or in `-
 
 ## Modules
 
-Drag modules from the bottom shelf onto the grid. Shelf names: **Waveform scope**, **Spectrogram history**, **Song title (file name)**, **Custom text** (BPM-bound effects: pulse / gradient / blink), **EQ bars**, **Spectrum curve**, **Spectrum markers**, **Waveform markers**, **Mirrored scope**, **Radial EQ**, **Dot matrix EQ**, **VU meter**, **BPM display**, **BPM tapper** (hover → TAP in rhythm to set the BPM), **Beat blink**, **Beat pulse**, **Beat spinner**, **Beat ring**, **Orbiting dot**. All beat-flavored modules follow the global BPM and freeze when paused.
+Drag modules from the bottom shelf onto the grid (the shelf has a **search bar** and scrolls). 34 modules: **Waveform scope**, **Spectrogram history**, **Song title (file name)**, **Custom text** (BPM-bound effects: pulse / gradient / blink), **EQ bars**, **Spectrum curve**, **Spectrum markers**, **Waveform markers**, **Mirrored scope**, **Radial EQ**, **Dot matrix EQ**, **VU meter**, **Filled scope**, **Spectrum area**, **Waterfall**, **Peak-hold bars**, **Wave history**, **Bass orb**, **BPM display**, **BPM tapper** (hover → TAP in rhythm to set the BPM), **Beat blink**, **Beat pulse**, **Beat spinner**, **Beat ring**, **Double ring**, **Orbiting dot**, **Beat flash**, **Metronome**, **Beat dots**, **Bar progress**, **Spinning cross**, **Bouncing shape**, **Strobe flash**. All beat-flavored modules follow the global BPM and freeze when paused.
 
 Per-module popup (hover a module → small button at its top-right): colors, all type-specific options, bold/italic and font size on text modules, **panel alpha** (box transparency), **shape** (theme / squircle / circle / sharp) on shape modules, remove.
 
@@ -64,7 +64,8 @@ Drop `.ttf`/`.otf` files into **`assets/fonts/`** (path editable in config and s
 
 Copy `config.default.json` to `config.json` and edit:
 
-- `theme`: `neon-dark` (default, purple accent), `paper-light`, `mono-sharp`, `soft-circle` — colors + corner language (`squircle` / `circle` / `sharp`); override single fields via `theme_overrides`.
+- `theme`: color preset — `neon-dark` (default, purple accent), `paper-light`, `mono-sharp`, `soft-circle`, `sunset`, `ocean`, `amber-retro`, `forest`, `rose`; override single fields via `theme_overrides`.
+- `shape_theme`: the shape language, independent of colors — `squircle` (default), `circle`, `sharp`, `hexagon`, `triangle`.
 - `window` / `window_mode` / `grid` (cols, rows, gap, margin) / `sensitivity` / `auto_fit`.
 - `audio`: `mode` (`system` / `mic` / `file`), `path`, `loop`, `device` / `device_name`.
 - `background_image`, `fonts_dir`, `overrides` (`main`, `all_modules`).

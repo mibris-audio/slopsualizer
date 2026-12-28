@@ -29,7 +29,7 @@ class LabelModule(Module):
         align = self.spec.get("align", "center")
         tx = x + w / 2 - rendered.get_width() / 2
         if align == "left":
-            tx = x + max(16, theme.corner_radius_for(w, h) // 2)
+            tx = x + max(16, min(24, min(w, h) // 4))
         elif align == "right":
-            tx = x + w - max(16, theme.corner_radius_for(w, h) // 2) - rendered.get_width()
+            tx = x + w - max(16, min(24, min(w, h) // 4)) - rendered.get_width()
         surface.blit(rendered, (tx, y + h / 2 - rendered.get_height() / 2))

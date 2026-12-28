@@ -1,4 +1,9 @@
+from .audio_extra import (AreaScopeModule, BassOrbModule, PeakBarsModule,
+                          SpectrumAreaModule, WaterfallModule, WaveHistoryModule)
 from .bars import BarsModule
+from .beat_extra import (BarProgressModule, BeatDotsModule, BeatFlashModule,
+                         BounceModule, DoubleRingModule, MetronomeModule,
+                         SpinCrossModule, StrobeModule)
 from .blink import BlinkModule
 from .bpm import BpmModule
 from .label import LabelModule
@@ -39,6 +44,20 @@ REGISTRY = {
     "spin": SpinModule,
     "ring": RingModule,
     "orbit": OrbitModule,
+    "area_scope": AreaScopeModule,
+    "spectrum_area": SpectrumAreaModule,
+    "waterfall": WaterfallModule,
+    "peak_bars": PeakBarsModule,
+    "wave_history": WaveHistoryModule,
+    "bass_orb": BassOrbModule,
+    "beat_flash": BeatFlashModule,
+    "metronome": MetronomeModule,
+    "beat_dots": BeatDotsModule,
+    "bar_progress": BarProgressModule,
+    "double_ring": DoubleRingModule,
+    "spin_cross": SpinCrossModule,
+    "bounce": BounceModule,
+    "strobe": StrobeModule,
 }
 
 LABELS = {
@@ -62,6 +81,20 @@ LABELS = {
     "spin": "Beat spinner",
     "ring": "Beat ring",
     "orbit": "Orbiting dot",
+    "area_scope": "Filled scope",
+    "spectrum_area": "Spectrum area",
+    "waterfall": "Waterfall",
+    "peak_bars": "Peak-hold bars",
+    "wave_history": "Wave history",
+    "bass_orb": "Bass orb",
+    "beat_flash": "Beat flash",
+    "metronome": "Metronome",
+    "beat_dots": "Beat dots",
+    "bar_progress": "Bar progress",
+    "double_ring": "Double ring",
+    "spin_cross": "Spinning cross",
+    "bounce": "Bouncing shape",
+    "strobe": "Strobe flash",
 }
 
 SHAPE_MODULES = {"blink", "pulse", "spin", "spectrum_dots", "wave_dots", "bars", "vu", "orbit", "matrix_dots"}
@@ -91,6 +124,20 @@ def default_spec(mtype):
         "ring": {"color": "accent", "size": 0.3, "spread": 0.45, "decay": 4.0, "line_width": 4},
         "orbit": {"color": "accent", "radius": 0.35, "turns_per_beat": 1.0, "trail": 0.5,
                   "dot_size": 10, "shape": "theme"},
+        "area_scope": {"color": "accent", "line_width": 2},
+        "spectrum_area": {"color": "accent2", "color2": "accent", "line_width": 2},
+        "waterfall": {"color": "accent", "color2": "accent2", "bins": 64},
+        "peak_bars": {"color": "accent", "color2": "text", "bars": 32, "shape": "theme"},
+        "wave_history": {"color": "accent", "line_width": 2},
+        "bass_orb": {"color": "accent2", "size": 0.25, "shape": "theme"},
+        "beat_flash": {"color": "accent", "decay": 5.0},
+        "metronome": {"color": "accent", "swing": 0.6, "line_width": 3},
+        "beat_dots": {"color": "accent", "color2": "text", "beats": 4, "shape": "theme"},
+        "bar_progress": {"color": "accent", "beats": 4},
+        "double_ring": {"color": "accent", "spread": 0.45, "line_width": 3},
+        "spin_cross": {"color": "accent2", "size": 0.6, "turns_per_beat": 0.25, "line_width": 6},
+        "bounce": {"color": "accent", "size": 0.4, "lift": 0.5, "shape": "theme"},
+        "strobe": {"color": "text", "duty": 0.1},
     }
     base.update(defaults.get(mtype, {}))
     return base

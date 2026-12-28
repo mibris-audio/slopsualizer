@@ -223,16 +223,14 @@ class GuiApp:
                                            lambda v: audio.__setitem__("loop", v)))
 
     def _section_theme(self, surf, x, y, w):
-        self.section_widgets.append(Dropdown(x, y + 20, w, "theme", list(THEMES.keys()),
-                                     list(THEMES.keys()).index(self.data.get("theme", "neon-dark")),
-                                     lambda v: self.data.__setitem__("theme", v)))
-        corner = self.data.setdefault("theme_overrides", {}).get("corner", THEMES[self.data.get("theme", "neon-dark")].corner)
-        self.section_widgets.append(Dropdown(x, y + 74, w, "corner style", ["squircle", "circle", "sharp"],
-                                     ["squircle", "circle", "sharp"].index(corner),
-                                     lambda v: self.data["theme_overrides"].__setitem__("corner", v)))
-        radius = self.data["theme_overrides"].get("corner_radius", 24)
-        self.section_widgets.append(Slider(x, y + 128, w, "corner radius", 0, 64, radius,
-                                   lambda v: self.data["theme_overrides"].__setitem__("corner_radius", int(v))))
+        from ..theme import SHAPE_THEMES
+        self.section_widgets.append(Dropdown(x, y + 20, w, "color theme", list(THEMES.keys()),
+                                             list(THEMES.keys()).index(self.data.get("theme", "neon-dark")),
+                                             lambda v: self.data.__setitem__("theme", v)))
+        shape = self.data.get("shape_theme", "squircle")
+        self.section_widgets.append(Dropdown(x, y + 74, w, "shape theme", SHAPE_THEMES,
+                                             SHAPE_THEMES.index(shape) if shape in SHAPE_THEMES else 0,
+                                             lambda v: self.data.__setitem__("shape_theme", v)))
 
     def _section_colors(self, surf, x, y, w):
         ov = self.data.setdefault("theme_overrides", {})

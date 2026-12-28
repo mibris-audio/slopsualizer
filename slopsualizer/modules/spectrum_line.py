@@ -13,7 +13,7 @@ class SpectrumLineModule(Module):
         length = float(self.spec.get("length", 1.0))
         bins = 128
         spectrum = ctx.engine.get_spectrum(bins)
-        pad = max(10, ctx.config.theme.corner_radius_for(w, h) // 2)
+        pad = max(10, min(24, min(w, h) // 4))
         inner_w = int((w - 2 * pad) * max(0.05, min(1.0, length)))
         inner_h = h - 2 * pad
         n = max(2, int(bins * max(0.05, min(1.0, length))))

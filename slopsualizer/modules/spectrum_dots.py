@@ -24,7 +24,7 @@ class SpectrumDotsModule(Module):
         color = ctx.resolve_color(self.spec, "color", "accent")
         count = int(self.spec.get("dots", 24))
         size = float(self.spec.get("dot_size", 12))
-        pad = max(10, ctx.config.theme.corner_radius_for(w, h) // 2)
+        pad = max(10, min(24, min(w, h) // 4))
         inner_w = w - 2 * pad
         inner_h = h - 2 * pad
         for i in range(count):
