@@ -24,6 +24,7 @@ class Renderer:
         self.runtime = RuntimeState(config.data.get("bpm", 120))
         self.runtime.overrides.update(config.overrides)
         pygame.init()
+        pygame.event.set_allowed(None)
         self.win = None
         self.apply_window_mode(self.config.data.get("window_mode", "borderless"))
         self.clock = pygame.time.Clock()
@@ -379,6 +380,8 @@ class Renderer:
                             self.apply_window_mode(self.config.data.get("window_mode", "borderless"))
                 elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
                     self._drop(event.pos)
+                elif event.type == getattr(pygame, "DROPFILE", -1):
+                    self.handle_drop(event.file)
                 elif event.type == pygame.MOUSEWHEEL:
                     if self.shelf_open and self._shelf_rect().collidepoint(self.mouse):
                         max_scroll = max(0, self._shelf_content_height() - self._shelf_rect().height)
@@ -517,6 +520,28 @@ class Renderer:
         self.config.data["modules"] = copy.deepcopy(DEFAULT_CONFIG["modules"])
         self.config.modules = self.config.data["modules"]
         self.rebuild_modules()
+
+    def handle_drop(self, path):
+        ext = os.path.splitext(path)[1].lower()
+        audio_exts = (".mp3", ".wav", ".flac", ".ogg", ".m4a")
+        image_exts = (".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp")
+        if (self.hover_index is not None
+                and self.module_specs[self.hover_index].get("type") == "image"):
+            self.module_specs[self.hover_index]["path"] = path
+            return
+        if ext in audio_exts:
+            audio = self.config.data.setdefault("audio", {})
+            audio["path"] = path
+            audio["mode"] = "file"
+            self._apply_audio()
+        elif ext in image_exts:
+            self.config.data["background_image"] = path
+            self.reload_background()
+        elif ext in (".ttf", ".otf"):
+            import shutil
+            os.makedirs(self.config.fonts_dir, exist_ok=True)
+            shutil.copy(path, os.path.join(self.config.fonts_dir, os.path.basename(path)))
+            self.font_files = self._scan_fonts(self.config.fonts_dir)
 
     def _toggle_pause(self):
         paused = not self.runtime.paused
@@ -710,9 +735,10 @@ class Renderer:
         self.gear_hover += ((1.0 if buttons["gear"].inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.gear_hover) * 0.25
         self.quit_hover += ((1.0 if buttons["quit"].inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.quit_hover) * 0.25
         self.pause_hover += ((1.0 if buttons["pause"].inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.pause_hover) * 0.25
-        self.extra_hover = getattr(self, "extra_hover", 0.0)
-        near_extra = any(buttons[n].inflate(50, 50).collidepoint(self.mouse) for n in ("clear", "reset"))
-        self.extra_hover += ((1.0 if near_extra else 0.0) - self.extra_hover) * 0.25
+        self.extra_hover = getattr(self, "extra_hover", {})
+        for n in ("clear", "reset"):
+            tgt = 1.0 if buttons[n].inflate(50, 50).collidepoint(self.mouse) else 0.0
+            self.extra_hover[n] = self.extra_hover.get(n, 0.0) + (tgt - self.extra_hover.get(n, 0.0)) * 0.25
         col = self.resolve_color(None, "text", "text")
         if self.pause_hover > 0.05:
             a = int(255 * min(1.0, self.pause_hover * 1.6))
@@ -724,10 +750,11 @@ class Renderer:
                 pygame.draw.rect(surf, (*col, a), (12, 11, 5, 14))
                 pygame.draw.rect(surf, (*col, a), (20, 11, 5, 14))
             self.screen.blit(surf, buttons["pause"].topleft)
-        if self.extra_hover > 0.05:
-            a = int(255 * min(1.0, self.extra_hover * 1.6))
-            f = self.ui_font(13)
-            for name, label in (("clear", "CLR"), ("reset", "RST")):
+        f = self.ui_font(13)
+        for name, label in (("clear", "CLR"), ("reset", "RST")):
+            hv = self.extra_hover.get(name, 0.0)
+            if hv > 0.05:
+                a = int(255 * min(1.0, hv * 1.6))
                 r = buttons[name]
                 pygame.draw.rect(self.screen, (*col, a), r, width=2, border_radius=8)
                 t = f.render(label, True, (*col, a))

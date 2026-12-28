@@ -265,7 +265,8 @@ def main():
     assert eng3.mode == "system", "desktop audio should be the default source"
     assert "input" in REG2 and "title" not in REG2
     assert len(REG2) >= 40, f"expected many modules, got {len(REG2)}"
-    assert "cable" in REG2
+    assert "dot_eq" in REG2 and "spin3d" in REG2 and "image" in REG2
+    assert "cable" not in REG2 and "anchor" not in REG2
     from slopsualizer.theme import SHAPE_THEMES, THEMES
     assert "hexagon" in SHAPE_THEMES and "triangle" in SHAPE_THEMES
     assert len(THEMES) >= 8

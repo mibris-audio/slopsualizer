@@ -69,6 +69,7 @@ class GuiApp:
         self.all_widgets = []
         self._pv_cache = []
         pygame.init()
+        pygame.event.set_allowed(None)
         self.screen = pygame.display.set_mode((1120, 720))
         pygame.display.set_caption("slopsualizer — config")
         self.clock = pygame.time.Clock()
@@ -104,6 +105,14 @@ class GuiApp:
                     self.done = True
                 elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                     self.done = True
+                elif event.type == getattr(pygame, "DROPFILE", -1):
+                    path = event.file
+                    ext = os.path.splitext(path)[1].lower()
+                    if ext in (".mp3", ".wav", ".flac", ".ogg", ".m4a"):
+                        self.data.setdefault("audio", {})["path"] = path
+                        self.data["audio"]["mode"] = "file"
+                    elif ext in (".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp"):
+                        self.data["background_image"] = path
                 else:
                     for w in self.all_widgets:
                         if w.handle(event):
