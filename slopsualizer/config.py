@@ -5,13 +5,15 @@ from .theme import Theme, get_theme
 
 DEFAULT_CONFIG = {
     "window": {"width": 1600, "height": 900, "fps": 60},
+    "window_mode": "borderless",
+    "sensitivity": 4.0,
     "theme": "neon-dark",
     "theme_overrides": {},
     "overrides": {"main": "", "all_modules": ""},
     "audio": {"mode": "mic", "path": "", "loop": False, "device": None},
     "background_image": "",
     "fonts_dir": "assets/fonts",
-    "grid": {"cols": 2, "rows": 2, "gap": 16, "margin": 24},
+    "grid": {"cols": 2, "rows": 2, "gap": 16, "margin": 48},
     "modules": [
         {
             "type": "oscilloscope",

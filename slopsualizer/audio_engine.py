@@ -27,8 +27,10 @@ def engine_from_config(config):
     path = audio.get("path") or None
     if mode == "file" and not path:
         mode = "mic"
-    return AudioEngine(mode=mode, path=path,
-                       device=audio.get("device"), loop=audio.get("loop", False))
+    engine = AudioEngine(mode=mode, path=path,
+                         device=audio.get("device"), loop=audio.get("loop", False))
+    engine.sensitivity = float(config.data.get("sensitivity", 4.0))
+    return engine
 
 
 class AudioEngine:
@@ -48,6 +50,7 @@ class AudioEngine:
         self._sd = None
         self.running = False
         self.finished = False
+        self.sensitivity = 4.0
 
     def start(self):
         sd = _import_sounddevice()
@@ -146,5 +149,5 @@ class AudioEngine:
         mag = np.array([spectrum[edges[i]:edges[i + 1]].max() if edges[i] < edges[i + 1] else 0
                         for i in range(bins)], dtype=np.float32)
         mag = mag / (n / 4 + 1e-9)
-        mag = np.clip(mag * 4, 0, 1)
+        mag = np.clip(mag * self.sensitivity, 0, 1)
         return mag

@@ -31,7 +31,7 @@ THEMES = {
         background="#0b0b10",
         panel="#14141c",
         text="#f2f2f5",
-        accent="#7cf7c4",
+        accent="#b388ff",
         accent2="#8ab4ff",
         corner="squircle",
     ),

@@ -104,7 +104,8 @@ The display stays completely clean (no HUD) until you hover:
 
 - **Bottom shelf** — hover the bottom edge to reveal the `+ modules` tab; click it to unfold a shelf with every module type. Drag a module from the shelf onto a grid cell to place it there. Drag existing modules between cells to rearrange.
 - **Per-module edit** — hover a module to reveal a small button at its top-right; click it for that module's colors, options, bold/italic, remove.
-- **Settings (gear)** — hover the top-right corner for the gear button. Popup includes fonts folder, background image path, theme, and color overrides. Override precedence: **Main (whole program) > All Modules > module-specific > theme** — Main and All Modules overwrite any per-module color picks.
+- **Resizing** — drag a module's bottom-right corner (a handle appears on hover) to change its grid span; drag its body to move it between cells. Grid columns/rows are adjustable in the settings popup.
+- **Settings (gear)** — hover the top-right corner for the gear button. Popup includes audio source + file browser, **sensitivity** slider (scales all spectrum-based modules — raise it if bars/spectrogram look flat), **window mode** (borderless / fullscreen / movable windowed, applied live), fonts folder, background image path, theme, grid size, and color overrides. Override precedence: **Main (whole program) > All Modules > module-specific > theme** — Main and All Modules overwrite any per-module color picks.
 - **BPM module** — shows `123BPM`; hover it to reveal `+`/`-` buttons (20–300 BPM), live at runtime.
 
 `ESC` closes popups, then quits. Settings has a **Save config** button that writes the JSON config.
@@ -113,7 +114,9 @@ The display stays completely clean (no HUD) until you hover:
 
 Copy `config.default.json` to `config.json` and edit:
 
-- `theme`: one of `neon-dark`, `paper-light`, `mono-sharp`, `soft-circle` — controls colors and the corner language (`squircle`, `circle`, `sharp`). Override any theme field via `theme_overrides`.
+- `theme`: one of `neon-dark` (default accent is purple), `paper-light`, `mono-sharp`, `soft-circle` — controls colors and the corner language (`squircle`, `circle`, `sharp`). Override any theme field via `theme_overrides`.
+- `window_mode`: `borderless` (default, best for screen recording), `fullscreen`, or `windowed` (movable/resizable OS window). Also switchable live in the settings popup.
+- `sensitivity`: gain applied to all spectrum-based modules (default 4.0).
 - `background_image`: path to an image drawn behind the modules (empty = solid theme background).
 - Per-module `color` / `color2`: any hex color, or the theme tokens `accent`, `accent2`, `text`, `panel`.
 - `fonts_dir`: drop `.ttf`/`.otf` files here; the first one is used for the title module (or set `theme_overrides.font` to a file name).

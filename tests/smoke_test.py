@@ -166,6 +166,25 @@ def main():
     assert (col, row) == (0, 0)
     col, row = r.cell_at(799, 599)
     assert (col, row) == (cfg.grid["cols"] - 1, cfg.grid["rows"] - 1)
+    assert cfg.grid["margin"] == 48, "border padding should keep gear and edit button apart"
+    assert cfg.theme.accent.lower() == "#b388ff", "default accent should be purple"
+    eng.sensitivity = 0.5
+    low = eng.get_spectrum(64).max()
+    eng.sensitivity = 20.0
+    high = eng.get_spectrum(64).max()
+    assert high >= low, "sensitivity must scale spectrum magnitude"
+    r.set_sensitivity(8.0)
+    assert r.config.data["sensitivity"] == 8.0 and eng.sensitivity == 8.0
+    for mode in ("borderless", "fullscreen", "windowed"):
+        r.apply_window_mode(mode)
+        assert r.config.data["window_mode"] == mode
+    r.apply_window_mode("borderless")
+    r.set_grid("cols", 3)
+    assert r.config.grid["cols"] == 3 and len(r.rects) == len(r.modules)
+    r.set_grid("cols", 2)
+    rect0 = r.rects[0]
+    assert r._resize_zone(rect0, (rect0[0] + rect0[2], rect0[1] + rect0[3]))
+    assert not r._resize_zone(rect0, (rect0[0] + 5, rect0[1] + 5))
     r.popup = {"kind": "settings"}
     from slopsualizer.popups import settings_widgets, module_widgets
     ws = settings_widgets(r, 20, 50, 440)

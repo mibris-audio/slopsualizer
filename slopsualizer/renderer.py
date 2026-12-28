@@ -30,6 +30,7 @@ class Renderer:
             pygame.NOFRAME,
         )
         pygame.display.set_caption("slopsualizer")
+        self.apply_window_mode(self.config.data.get("window_mode", "borderless"))
         self.clock = pygame.time.Clock()
         self.fonts = {}
         self.font_files = self._scan_fonts(config.fonts_dir)
@@ -48,6 +49,25 @@ class Renderer:
         self.audio_status = ""
         self.browse_open = False
         self.browse_folder = "."
+
+    def apply_window_mode(self, mode):
+        self.config.data["window_mode"] = mode
+        flags = {"fullscreen": pygame.FULLSCREEN,
+                 "borderless": pygame.NOFRAME,
+                 "windowed": pygame.RESIZABLE}.get(mode, pygame.NOFRAME)
+        self.screen = pygame.display.set_mode(
+            (self.config.window["width"], self.config.window["height"]), flags)
+        self.reload_background()
+        self.rebuild_modules()
+
+    def set_sensitivity(self, value):
+        self.config.data["sensitivity"] = float(value)
+        self.engine.sensitivity = float(value)
+
+    def set_grid(self, key, value):
+        self.config.grid[key] = int(value)
+        self.config.data["grid"][key] = int(value)
+        self.rebuild_modules()
 
     def rebuild_modules(self):
         grid = dict(self.config.grid)
@@ -185,6 +205,7 @@ class Renderer:
             self.engine.stop()
             self.engine = AudioEngine(mode=mode, path=path,
                                       device=audio.get("device"), loop=audio.get("loop", False))
+            self.engine.sensitivity = float(self.config.data.get("sensitivity", 4.0))
             self.engine.start()
             self.audio_status = f"audio: {mode}" + (f" ({os.path.basename(path)})" if path else "")
         except Exception as exc:
@@ -233,6 +254,11 @@ class Renderer:
                         self._module_press(event.pos)
                 elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
                     self._drop(event.pos)
+                elif event.type == pygame.VIDEORESIZE:
+                    self.config.window["width"], self.config.window["height"] = event.size
+                    self.config.data["window"]["width"], self.config.data["window"]["height"] = event.size
+                    self.reload_background()
+                    self.rebuild_modules()
                 if self.popup is not None:
                     for w in self.popup_widgets:
                         if w.handle(event):
@@ -300,6 +326,10 @@ class Renderer:
             return True
         return False
 
+    def _resize_zone(self, rect, pos):
+        return (abs(pos[0] - (rect[0] + rect[2])) <= 16
+                and abs(pos[1] - (rect[1] + rect[3])) <= 16)
+
     def _module_press(self, pos):
         if self.hover_index is None:
             return
@@ -307,6 +337,9 @@ class Renderer:
         edit = pygame.Rect(rect[0] + rect[2] - 30, rect[1] + 8, 24, 24)
         if edit.collidepoint(pos):
             self.popup = {"kind": "module", "spec": self.module_specs[self.hover_index]}
+            return
+        if self._resize_zone(rect, pos):
+            self.drag = {"kind": "resize", "index": self.hover_index}
             return
         self.drag = {"kind": "move", "index": self.hover_index}
 
@@ -324,7 +357,12 @@ class Renderer:
                 self.rebuild_modules()
             else:
                 spec = self.module_specs[drag["index"]]
-                spec["cell"]["col"], spec["cell"]["row"] = col, row
+                if drag["kind"] == "resize":
+                    grid = self.config.grid
+                    spec["cell"]["col_span"] = max(1, min(grid["cols"] - spec["cell"]["col"], col - spec["cell"]["col"] + 1))
+                    spec["cell"]["row_span"] = max(1, min(grid["rows"] - spec["cell"]["row"], row - spec["cell"]["row"] + 1))
+                else:
+                    spec["cell"]["col"], spec["cell"]["row"] = col, row
                 self.rebuild_modules()
 
     def _shelf_rect(self):
@@ -376,6 +414,9 @@ class Renderer:
             self.screen.blit(surf, gear.topleft)
         if self.hover_index is not None and self.popup is None:
             rect = self.rects[self.hover_index]
+            if self._resize_zone(rect, self.mouse):
+                corner = pygame.Rect(rect[0] + rect[2] - 18, rect[1] + rect[3] - 18, 18, 18)
+                pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"), corner, border_radius=4)
             edit = pygame.Rect(rect[0] + rect[2] - 30, rect[1] + 8, 24, 24)
             pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"), edit, border_radius=6)
             f = self.ui_font(16)
@@ -395,7 +436,8 @@ class Renderer:
         overlay = pygame.Surface((w, h), pygame.SRCALPHA)
         overlay.fill((0, 0, 0, 140))
         self.screen.blit(overlay, (0, 0))
-        pw, ph = 620, 660
+        pw = 620
+        ph = min(800, h - 40)
         px, py = (w - pw) // 2, (h - ph) // 2
         colors = {
             "bg": (24, 24, 32), "panel": (24, 24, 32), "panel2": (38, 38, 50),
