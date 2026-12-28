@@ -144,7 +144,7 @@ def test_integration_loop():
             move(W // 2, 200); up(W // 2, 200)  # drop on grid
             time.sleep(0.3)
             n_after_add = len(r.config.modules)
-            gear = pygame.Rect(W - 96, 8, 36, 36)
+            gear = r._top_buttons()["gear"]
             move(gear.centerx, gear.centery); down(gear.centerx, gear.centery); up(gear.centerx, gear.centery)
             time.sleep(0.4)
             assert r.popup is not None and r.popup["kind"] == "settings", f"popup={r.popup}"
@@ -158,7 +158,7 @@ def test_integration_loop():
             move(rect0[0] + 40, rect0[1] + 40); time.sleep(0.2)  # hover module
             down(rect0[0] + 40, rect0[1] + 40); move(rect0[0] + 200, rect0[1] + 100); up(rect0[0] + 200, rect0[1] + 100)
             time.sleep(0.2)
-            pause = pygame.Rect(W - 140, 8, 36, 36)
+            pause = r._top_buttons()["pause"]
             move(pause.centerx, pause.centery); down(pause.centerx, pause.centery); up(pause.centerx, pause.centery)
             time.sleep(0.2)
             assert r.runtime.paused
@@ -232,6 +232,33 @@ def test_cable_and_countdown():
     pygame.quit()
 
 
+
+
+def test_clear_reset_glow():
+    cfg = Config.load(None)
+    pygame.init()
+    pygame.display.set_mode((640, 400))
+    eng = fake_engine()
+    rt = RuntimeState(120)
+    resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
+    r = make_renderer_stub(cfg, eng, rt, resolver)
+    n = len(r.config.modules)
+    assert n > 0
+    r.clear_modules()
+    assert len(r.config.modules) == 0 and len(r.modules) == 0
+    r.reset_preset()
+    assert len(r.config.modules) == n, "reset should restore the initial preset"
+    btns = r._top_buttons()
+    assert set(btns) == {"pause", "clear", "reset", "gear", "quit"}
+    assert btns["clear"].left > btns["pause"].right and btns["reset"].left > btns["clear"].right
+    r.mouse = (100, 100)
+    r._draw_hud(SimpleNamespace_ctx(cfg, eng, rt, resolver))
+    c, ro = r.cell_at(100, 100)
+    assert 0 <= c < 16 and 0 <= ro < 9
+    print("  clear/reset buttons + grid glow OK")
+    pygame.quit()
+
+
 if __name__ == "__main__":
     print("== per-module draw/popup test ==")
     test_every_module_draws_and_has_popup()
@@ -241,4 +268,7 @@ if __name__ == "__main__":
     test_integration_loop()
     print("== cable + countdown ==")
     test_cable_and_countdown()
+    print("== clear/reset + grid glow ==")
+    test_clear_reset_glow()
     print("FULL TEST PASSED")
+
