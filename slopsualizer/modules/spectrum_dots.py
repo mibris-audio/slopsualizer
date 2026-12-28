@@ -1,6 +1,5 @@
 import numpy as np
 
-import pygame
 
 from .base import Module
 

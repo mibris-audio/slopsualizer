@@ -1,5 +1,3 @@
-import pygame
-
 from .base import Module
 
 

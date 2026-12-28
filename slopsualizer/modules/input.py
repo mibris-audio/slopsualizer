@@ -1,9 +1,7 @@
-import pygame
-
 from .base import Module
 
 
-class TitleModule(Module):
+class InputModule(Module):
     def draw(self, surface, rect, ctx):
         self.draw_panel(surface, rect, ctx)
         x, y, w, h = rect
