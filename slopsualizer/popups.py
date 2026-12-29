@@ -36,11 +36,10 @@ def settings_widgets(renderer, x, y, w):
     data = renderer.config.data
     audio = data.setdefault("audio", {"mode": "file", "path": "assets/audio/demo.wav", "loop": False, "device": None})
     widgets = []
-    col_w = (w - 24) // 2
-    rx = x + col_w + 24
+    col_w = w
     folded = getattr(renderer, "_folded", set())
 
-    def section(col_x, cy, key, text):
+    def section(cy, key, text):
         is_folded = key in folded
 
         def toggle(f, k=key):
@@ -51,11 +50,10 @@ def settings_widgets(renderer, x, y, w):
                 fld.discard(k)
             renderer._folded = fld
 
-        widgets.append(FoldHeader(col_x, cy, col_w, text, is_folded, toggle))
+        widgets.append(FoldHeader(x, cy, col_w, text, is_folded, toggle))
         return cy + 30, is_folded
 
-    # ---- left column ----
-    cy, skip = section(x, y, "audio", "Audio")
+    cy, skip = section(y, "audio", "Audio")
     if not skip:
         modes = ["system", "mic", "file"]
         widgets.append(Dropdown(x, cy, col_w, "audio source", modes,
@@ -77,7 +75,7 @@ def settings_widgets(renderer, x, y, w):
                                 lambda v: renderer.set_audio_path(
                                     "" if v == "(none in folder)" else os.path.join(renderer.browse_folder, v))))
         cy += 246
-    cy, skip = section(x, cy, "playback", "Playback & device")
+    cy, skip = section(cy, "playback", "Playback & device")
     if not skip:
         widgets.append(Toggle(x, cy, col_w, "loop file", bool(audio.get("loop", False)),
                               renderer.set_audio_loop))
@@ -93,7 +91,7 @@ def settings_widgets(renderer, x, y, w):
         widgets.append(Slider(x, cy + 178, col_w, "sensitivity", 0.5, 20.0,
                               float(data.get("sensitivity", 4.0)), renderer.set_sensitivity, fmt="{:.1f}", step=0.5))
         cy += 232
-    cy, skip = section(x, cy, "window", "Window, grid & panels")
+    cy, skip = section(cy, "window", "Window, grid & panels")
     if not skip:
         modes = ["borderless", "fullscreen", "windowed"]
         widgets.append(Dropdown(x, cy, col_w, "window mode", modes,
@@ -113,7 +111,53 @@ def settings_widgets(renderer, x, y, w):
                               int(ovr.get("panel_alpha") or 220),
                               lambda v: ovr.__setitem__("panel_alpha", int(v))))
         cy += 250
-    cy, skip = section(x, cy, "saves", "Saved configurations")
+    cy, skip = section(cy, "theme", "Theme")
+    if not skip:
+        theme_names = list(THEMES.keys())
+        widgets.append(Dropdown(x, cy, col_w, "color theme", theme_names,
+                                theme_names.index(data.get("theme", "neon-dark")),
+                                lambda v: renderer.set_theme(v)))
+        shape = data.get("shape_theme", "squircle")
+        widgets.append(Dropdown(x, cy + 54, col_w, "shape theme", SHAPE_THEMES,
+                                SHAPE_THEMES.index(shape) if shape in SHAPE_THEMES else 0,
+                                lambda v: renderer.set_shape_theme(v)))
+        fonts = renderer.font_options()
+        cur_font = data.get("theme_overrides", {}).get("font", "")
+        cur_label = cur_font if cur_font in fonts else "(default: DejaVu Sans Mono)"
+        widgets.append(Dropdown(x, cy + 108, col_w, "module font", fonts,
+                                fonts.index(cur_label), renderer.set_font))
+        widgets.append(TextInput(x, cy + 162, col_w, "fonts folder (drop .ttf/.otf here)",
+                                 data.get("fonts_dir", "assets/fonts"),
+                                 lambda v: data.__setitem__("fonts_dir", v)))
+        widgets.append(TextInput(x, cy + 216, col_w, "background image path",
+                                 data.get("background_image", ""),
+                                 lambda v: (data.__setitem__("background_image", v), renderer.reload_background())))
+        cy += 260
+    cy, skip = section(cy, "colors", "Color overrides")
+    if not skip:
+        widgets.append(ColorInput(x, cy, col_w, "MAIN override (whole program)",
+                                  data.get("overrides", {}).get("main", ""),
+                                  lambda v: renderer.set_override("main", v)))
+        widgets.append(ColorInput(x, cy + 50, col_w, "ALL MODULES override",
+                                  data.get("overrides", {}).get("all_modules", ""),
+                                  lambda v: renderer.set_override("all_modules", v)))
+        ov = data.setdefault("theme_overrides", {})
+        theme = THEMES.get(data.get("theme", "neon-dark"))
+        for i, key in enumerate(["background", "panel", "text", "accent", "accent2"]):
+            current = ov.get(key, getattr(theme, key))
+            widgets.append(ColorInput(x, cy + 100 + i * 50, col_w, f"theme: {key}", current,
+                                      lambda v, k=key: ov.__setitem__(k, v)))
+        cy += 350
+    cy, skip = section(cy, "grid", "Grid size (16:9)")
+    if not skip:
+        grid = data.setdefault("grid", {"cols": 16, "rows": 9, "gap": 4, "margin": 48})
+        half = col_w // 2 - 4
+        widgets.append(Slider(x, cy, half, "grid columns", 16, 48, grid["cols"],
+                              lambda v: renderer.set_grid("cols", v)))
+        widgets.append(Slider(x + half + 8, cy, half, "grid rows", 9, 27, grid["rows"],
+                              lambda v: renderer.set_grid("rows", v)))
+        cy += 58
+    cy, skip = section(cy, "saves", "Saved configurations")
     if not skip:
         save_name = getattr(renderer, "_save_name", "my setup")
         widgets.append(TextInput(x, cy, col_w, "configuration name", save_name,
@@ -125,68 +169,14 @@ def settings_widgets(renderer, x, y, w):
         widgets.append(Dropdown(x, cy + 98, col_w, "saved configurations", saves,
                                 saves.index(cur_save) if cur_save in saves else 0,
                                 lambda v: setattr(renderer, "_last_save_pick", v)))
-        bthird = (col_w - 16) // 3
-        widgets.append(Button(x, cy + 142, bthird, 30, "Load",
-                            lambda: renderer.load_named(_cur_save(renderer, saves))))
-        widgets.append(Button(x + bthird + 8, cy + 142, bthird, 30, "Set default",
-                            lambda: renderer.set_default_save(_cur_save(renderer, saves))))
-        widgets.append(Button(x + 2 * (bthird + 8), cy + 142, bthird, 30, "Delete",
-                            lambda: renderer.delete_save(_cur_save(renderer, saves))))
+        third = (col_w - 16) // 3
+        widgets.append(Button(x, cy + 142, third, 30, "Load",
+                              lambda: renderer.load_named(_cur_save(renderer, saves))))
+        widgets.append(Button(x + third + 8, cy + 142, third, 30, "Set default",
+                              lambda: renderer.set_default_save(_cur_save(renderer, saves))))
+        widgets.append(Button(x + 2 * (third + 8), cy + 142, third, 30, "Delete",
+                              lambda: renderer.delete_save(_cur_save(renderer, saves))))
         cy += 182
-
-    # ---- right column ----
-    cy, skip = section(rx, y, "theme", "Theme")
-    if not skip:
-        theme_names = list(THEMES.keys())
-        widgets.append(Dropdown(rx, cy, col_w, "color theme", theme_names,
-                                theme_names.index(data.get("theme", "neon-dark")),
-                                lambda v: renderer.set_theme(v)))
-        shape = data.get("shape_theme", "squircle")
-        widgets.append(Dropdown(rx, cy + 54, col_w, "shape theme", SHAPE_THEMES,
-                                SHAPE_THEMES.index(shape) if shape in SHAPE_THEMES else 0,
-                                lambda v: renderer.set_shape_theme(v)))
-        fonts = renderer.font_options()
-        cur_font = data.get("theme_overrides", {}).get("font", "")
-        cur_label = cur_font if cur_font in fonts else "(default: DejaVu Sans Mono)"
-        widgets.append(Dropdown(rx, cy + 108, col_w, "module font", fonts,
-                                fonts.index(cur_label), renderer.set_font))
-        widgets.append(TextInput(rx, cy + 162, col_w, "fonts folder (drop .ttf/.otf here)",
-                                 data.get("fonts_dir", "assets/fonts"),
-                                 lambda v: data.__setitem__("fonts_dir", v)))
-        widgets.append(TextInput(rx, cy + 216, col_w, "background image path",
-                                 data.get("background_image", ""),
-                                 lambda v: (data.__setitem__("background_image", v), renderer.reload_background())))
-        cy += 260
-    cy, skip = section(rx, cy, "colors", "Color overrides")
-    if not skip:
-        widgets.append(ColorInput(rx, cy, col_w, "MAIN override (whole program)",
-                                  data.get("overrides", {}).get("main", ""),
-                                  lambda v: renderer.set_override("main", v)))
-        widgets.append(ColorInput(rx, cy + 50, col_w, "ALL MODULES override",
-                                  data.get("overrides", {}).get("all_modules", ""),
-                                  lambda v: renderer.set_override("all_modules", v)))
-        ov = data.setdefault("theme_overrides", {})
-        theme = THEMES.get(data.get("theme", "neon-dark"))
-        for i, key in enumerate(["background", "panel", "text", "accent", "accent2"]):
-            current = ov.get(key, getattr(theme, key))
-            widgets.append(ColorInput(rx, cy + 100 + i * 50, col_w, f"theme: {key}", current,
-                                      lambda v, k=key: ov.__setitem__(k, v)))
-        cy += 350
-    cy, skip = section(rx, cy, "grid", "Grid size (16:9)")
-    if not skip:
-        grid = data.setdefault("grid", {"cols": 16, "rows": 9, "gap": 4, "margin": 48})
-        widgets.append(Slider(rx, cy, col_w, "grid columns", 16, 48, grid["cols"],
-                              lambda v: renderer.set_grid("cols", v)))
-        widgets.append(Slider(rx, cy + 48, col_w, "grid rows", 9, 27, grid["rows"],
-                              lambda v: renderer.set_grid("rows", v)))
-        cy += 106
-    by = cy + 10
-    third = (col_w - 16) // 3
-    widgets.append(Button(rx, by, third, 34, "Save config", renderer.save_config, accent=True))
-    widgets.append(Button(rx + third + 8, by, third, 34, "Reset modules",
-                          renderer.reset_preset))
-    widgets.append(Button(rx + 2 * (third + 8), by, third, 34, "Close",
-                          lambda: renderer.close_popup()))
     return widgets
 
 

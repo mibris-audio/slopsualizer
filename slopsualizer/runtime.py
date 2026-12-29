@@ -16,8 +16,8 @@ class RuntimeState:
         self.bpm = float(bpm)
         self.start_time = time.time()
         self.overrides = {"main": "", "all_modules": ""}
-        self.paused = True  # the program starts paused: no music on load
-        self._pause_start = self.start_time
+        self.paused = False
+        self._pause_start = None
         self._paused_total = 0.0
 
     def set_paused(self, paused):

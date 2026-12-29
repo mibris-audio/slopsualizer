@@ -23,7 +23,7 @@ A minimalist, customizable **live music visualizer** for music videos, written i
 3. Double-click **`scripts/install.bat`** (Windows) or run **`scripts/install.sh`** (macOS/Linux) once to install dependencies.
 4. Double-click **`scripts/run.bat`** / **`scripts/run.sh`** to start the visualizer.
 
-The program starts **paused** with **system audio** (what your computer plays) as the default input — press the play button to start. Everything is configurable live in the program itself (no separate configurator needed).
+The program starts playing right away with **system audio** (what your computer plays) as the default input. Everything is configurable live in the program itself (no separate configurator needed).
 
 ## Running from a terminal
 
@@ -45,7 +45,7 @@ Everything appears only on hover, keeping the recording clean:
 
 | Where | What |
 | --- | --- |
-| Top-right buttons | **stop** (rewind to 0:00, resets all module state), **pause/play** (freezes audio *and* all beat modules; **right-click** for the 0/5/10/15 s countdown), **loop** toggle, **C** (clear all modules), **gear** (settings), **minimize**, **X** (quit) |
+| Top-right buttons | **stop** (rewind to 0:00, resets all module state), **pause/play** (freezes audio *and* all beat modules; **right-click** for the 0/5/10/15 s countdown — a big center-screen number counts down and **all modules stay frozen** until it ends), **loop** toggle, **C** (clear all modules), **gear** (settings), **minimize**, **X** (quit) |
 | Bottom shelf tab | **+ modules** — click to open the module shelf (max 25% of the window, searchable, categorized, scrollable); drag a module onto the grid |
 | Module hover | accent **outline**, **+** duplicate button (copies the module with all settings onto the nearest free cell), red **x** delete button; **right-click** opens the module's settings |
 | Module drag | drag to move (ghost previews the full module size); drag a corner triangle to resize; overlapping moves are refused with a red pulse (disable "refuse overlapping moves" in settings to allow overlap) |
@@ -71,7 +71,7 @@ Drop `.ttf`/`.otf` files into **`assets/fonts/`**; pick a global font in setting
 
 ## Settings popup
 
-Gear button → the menu **scrolls** (mouse wheel over it) and every section is a **collapsible submenu** (click its header): **Audio** (source, file, folder + Open in explorer/Refresh, device, loop, countdown), **Playback & device** (sensitivity), **Window, grid & panels** (window mode, resolution, overlap refusal, panel alpha override), **Saved configurations** (name + Save; Load / Set default / Delete — saved states include the full module layout, theme, grid and the current BPM, but *not* the selected input method; a default one loads automatically at startup), **Theme** (color theme, shape theme, font, fonts folder, background image), **Color overrides** (main > all modules > per-theme colors), **Grid size**, and **Save config / Reset modules / Close**.
+Gear button → the menu is a single **scrollable column** (mouse wheel over it) with every section as a **collapsible submenu** (click its header; it opens with only **Audio** unfolded): **Audio** (source, file, folder + Open in explorer/Refresh, device, loop, countdown), **Playback & device** (sensitivity), **Window, grid & panels** (window mode, resolution, overlap refusal, panel alpha override), **Saved configurations** (name + Save; Load / Set default / Delete — saved states include the full module layout, theme, grid and the current BPM, but *not* the selected input method; a default one loads automatically at startup), **Theme** (color theme, shape theme, font, fonts folder, background image), **Color overrides** (main > all modules > per-theme colors).
 
 Saved configurations live as JSON files in **`saves/`** and the default marker is `default_save` in `config.json`.
 

@@ -23,7 +23,6 @@ class Renderer:
         self.title_text = title_text
         self.config_path = config_path or "config.json"
         self.runtime = RuntimeState(config.data.get("bpm", 112))
-        self.runtime.set_paused(True)
         self.runtime.overrides.update(config.overrides)
         pygame.init()
         pygame.event.set_allowed(None)
@@ -420,6 +419,9 @@ class Renderer:
         try:
             if audio.get("mode") == "file" and countdown > 0 and not self.engine.running:
                 self.countdown_end = self._now() + countdown
+                self._countdown_was_paused = self.runtime.paused
+                self.runtime.set_paused(True)
+                self.engine.set_paused(True)
             else:
                 self.engine.start()
                 self.engine.set_paused(self.runtime.paused)
@@ -475,7 +477,9 @@ class Renderer:
                 if remaining <= 0:
                     self.countdown_end = None
                     self.engine.start()
-                    self.engine.set_paused(True)  # start paused: no music on load
+                    was = getattr(self, "_countdown_was_paused", False)
+                    self.engine.set_paused(was)
+                    self.runtime.set_paused(was)
                 else:
                     w, h = self.screen.get_size()
                     f = self.ui_font(min(220, h // 3))
@@ -639,6 +643,8 @@ class Renderer:
         if btns["quit"].collidepoint(pos):
             return "quit"
         if btns["gear"].collidepoint(pos):
+            self._folded = {"playback", "window", "saves", "theme", "colors", "grid"}
+            self.settings_scroll = 0
             self.popup = {"kind": "settings"}
             return True
         if btns["mini"].collidepoint(pos):
