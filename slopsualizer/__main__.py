@@ -68,10 +68,8 @@ def _main():
     audio = config.data.get("audio", {})
     path = audio.get("path") or None
     title = args.title
-    if title is None and path:
-        title = os.path.basename(path)
     if title is None:
-        title = "live input"
+        title = os.path.basename(path) if (audio.get("mode") == "file" and path) else "live input"
 
     engine = build_engine(config)
     try:

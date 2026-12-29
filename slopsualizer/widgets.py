@@ -45,6 +45,32 @@ class Widget:
         pass
 
 
+class FoldHeader(Widget):
+    def __init__(self, x, y, w, text, folded, on_toggle):
+        super().__init__(x, y, w, 26)
+        self.text = text
+        self.label = text
+        self.folded = folded
+        self.on_toggle = on_toggle
+
+    def handle(self, event):
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and self.rect.collidepoint(event.pos):
+            self.folded = not self.folded
+            self.on_toggle(self.folded)
+            return True
+        return False
+
+    def draw(self, surf, font, colors):
+        f = pygame.font.Font(None, 18)
+        arrow = "v" if not self.folded else ">"
+        a = f.render(arrow, True, colors["accent"])
+        surf.blit(a, (self.rect.x + 2, self.rect.y + 4))
+        t = f.render(self.text.upper(), True, colors["accent"])
+        surf.blit(t, (self.rect.x + 18, self.rect.y + 4))
+        pygame.draw.line(surf, (*colors["accent"], 90),
+                         (self.rect.x, self.rect.bottom - 1), (self.rect.right, self.rect.bottom - 1), 1)
+
+
 class Label(Widget):
     def __init__(self, x, y, w, text, size=18, color_key="text"):
         super().__init__(x, y, w, 24)
