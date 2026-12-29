@@ -370,7 +370,7 @@ def run_gui(args):
     path = config.data.get("audio", {}).get("path") or None
     title = args.title
     if title is None and path:
-        title = os.path.splitext(os.path.basename(path))[0]
+        title = os.path.basename(path)
     if title is None:
         title = "live input"
     engine = engine_from_config(config)

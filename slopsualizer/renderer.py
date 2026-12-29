@@ -157,7 +157,7 @@ class Renderer:
             if path is None:
                 bundled = [f for f in self.font_files if "DejaVuSansMono.ttf" in f]
                 others = [f for f in self.font_files if f not in bundled]
-                pool = others or bundled or ([UI_FONT] if os.path.exists(UI_FONT) else [])
+                pool = bundled + others or ([UI_FONT] if os.path.exists(UI_FONT) else [])
                 path = pool[0] if pool else None
             font = pygame.font.Font(path, size) if path else pygame.font.Font(None, size)
             font.set_bold(bold)
@@ -200,6 +200,17 @@ class Renderer:
             if hasattr(theme, k):
                 setattr(theme, k, v)
         self.config.theme = theme
+        self.fonts.clear()
+
+    def font_options(self):
+        names = sorted(os.path.basename(f) for f in getattr(self, "font_files", []))
+        return ["(default: DejaVu Sans Mono)"] + names
+
+    def set_font(self, name):
+        ov = self.config.data.setdefault("theme_overrides", {})
+        ov["font"] = "" if name.startswith("(default") else name
+        self.config.theme.font = ov["font"]
+        self.fonts.clear()
 
     def set_shape_theme(self, name):
         self.config.data["shape_theme"] = name
@@ -224,6 +235,9 @@ class Renderer:
         self.config.data.setdefault("audio", {})["path"] = path
         if path:
             self.config.data["audio"]["mode"] = "file"
+            self.title_text = os.path.basename(path)
+        else:
+            self.title_text = "live input"
         self._apply_audio()
 
     def set_audio_loop(self, value):
@@ -579,6 +593,7 @@ class Renderer:
             audio = self.config.data.setdefault("audio", {})
             audio["path"] = path
             audio["mode"] = "file"
+            self.title_text = os.path.basename(path)
             self.drop_status = f"audio: {os.path.basename(path)}"
             self.drop_status_t = self._now()
             self._apply_audio()
@@ -935,7 +950,7 @@ class Renderer:
         overlay.fill((0, 0, 0, 140))
         self.screen.blit(overlay, (0, 0))
         pw = 620
-        ph = min(800, h - 40)
+        ph = min(h - 40, 920)
         px, py = (w - pw) // 2, (h - ph) // 2
         colors = {
             "bg": (24, 24, 32), "panel": (24, 24, 32), "panel2": (38, 38, 50),

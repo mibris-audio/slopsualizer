@@ -415,6 +415,67 @@ def test_shipped_defaults():
     print("  shipped defaults (demo track, file mode, 112 BPM, input module) OK")
 
 
+def test_font_selector_and_default():
+    import os
+    cfg = Config.load(None)
+    pygame.init()
+    pygame.display.set_mode((640, 400))
+    eng = fake_engine()
+    rt = RuntimeState(120)
+    resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
+    r = make_renderer_stub(cfg, eng, rt, resolver)
+    r.font_files = r._scan_fonts(cfg.fonts_dir)
+    r.fonts = {}
+    loaded = []
+    real_font = pygame.font.Font
+    pygame.font.Font = lambda path, size: loaded.append(path) or real_font(path, size)
+    try:
+        r.get_font(40)
+        assert loaded[-1].endswith("DejaVuSansMono.ttf"), f"default module font must be DejaVu Sans Mono, got {loaded[-1]}"
+        opts = r.font_options()
+        assert opts[0].startswith("(default") and "VT323-Regular.ttf" in opts and "Bangers-Regular.ttf" in opts
+        r.set_font("VT323-Regular.ttf")
+        assert cfg.data["theme_overrides"]["font"] == "VT323-Regular.ttf"
+        assert cfg.theme.font == "VT323-Regular.ttf"
+        r.get_font(40)
+        assert loaded[-1].endswith("VT323-Regular.ttf"), loaded[-1]
+        r.set_font(opts[0])
+        assert cfg.data["theme_overrides"]["font"] == ""
+        r.get_font(40)
+        assert loaded[-1].endswith("DejaVuSansMono.ttf"), loaded[-1]
+    finally:
+        pygame.font.Font = real_font
+    from slopsualizer.popups import settings_widgets
+    ws = settings_widgets(r, 0, 0, 580)
+    dd = next(w for w in ws if getattr(w, "label", "") == "module font")
+    assert "Bangers-Regular.ttf" in dd.options
+    pygame.quit()
+    print("  font selector + DejaVu default OK")
+
+
+def test_title_keeps_extension():
+    cfg = Config.load(None)
+    pygame.init()
+    pygame.display.set_mode((640, 400))
+    eng = fake_engine()
+    rt = RuntimeState(120)
+    resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
+    r = make_renderer_stub(cfg, eng, rt, resolver)
+    r.set_audio_path("assets/audio/demo.wav")
+    assert r.title_text == "demo.wav", r.title_text
+    r.set_audio_path("")
+    assert r.title_text == "live input"
+    from slopsualizer.modules import REGISTRY, default_spec
+    ctx = SimpleNamespace_ctx(cfg, eng, rt, resolver)
+    ctx.title_text = "demo.wav"
+    m = REGISTRY["input"](default_spec("input"))
+    layer = pygame.Surface((300, 200), pygame.SRCALPHA)
+    m.draw(layer, (0, 0, 300, 200), ctx)
+    assert layer.get_alpha() is not None
+    pygame.quit()
+    print("  file-name module shows full name with extension OK")
+
+
 if __name__ == "__main__":
     print("== per-module draw/popup test ==")
     test_every_module_draws_and_has_popup()
@@ -435,6 +496,10 @@ if __name__ == "__main__":
     test_stop_countdown_refresh_alpha_toggle()
     print("== shipped defaults ==")
     test_shipped_defaults()
+    print("== font selector ==")
+    test_font_selector_and_default()
+    print("== title extension ==")
+    test_title_keeps_extension()
     print("FULL TEST PASSED")
 
 
