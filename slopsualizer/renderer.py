@@ -56,6 +56,8 @@ class Renderer:
         self._popup_key = None
         self.pause_hover = 0.0
         self.stop_hover = 0.0
+        self.loop_hover = 0.0
+        self.mini_hover = 0.0
         self.audio_status = ""
         self.drop_status = ""
         self.drop_status_t = 0.0
@@ -145,13 +147,17 @@ class Renderer:
                     found.append(os.path.join(fonts_dir, name))
         return found
 
-    def get_font(self, size, bold=False, italic=False):
-        key = (size, bold, italic)
+    def get_font(self, size, bold=False, italic=False, font_name=""):
+        key = (size, bold, italic, font_name)
         if key not in self.fonts:
             path = None
             theme_font = self.config.theme.font
             if theme_font:
                 candidate = os.path.join(self.config.fonts_dir, theme_font)
+                if os.path.exists(candidate):
+                    path = candidate
+            if path is None and font_name:
+                candidate = os.path.join(self.config.fonts_dir, font_name)
                 if os.path.exists(candidate):
                     path = candidate
             if path is None:
@@ -514,17 +520,22 @@ class Renderer:
             if rect.collidepoint(pos):
                 cb()
                 return True
-        gear = pygame.Rect(self.screen.get_width() - 96, 8, 36, 36)
-        quit_r = pygame.Rect(self.screen.get_width() - 52, 8, 36, 36)
-        if quit_r.collidepoint(pos):
+        btns = self._top_buttons()
+        if btns["quit"].collidepoint(pos):
             return "quit"
-        if gear.collidepoint(pos):
+        if btns["gear"].collidepoint(pos):
             self.popup = {"kind": "settings"}
             return True
-        for name, rect in self._top_buttons().items():
-            if name in ("pause", "clear", "reset", "stop") and rect.collidepoint(pos):
+        if btns["mini"].collidepoint(pos):
+            try:
+                self.win.minimize()
+            except Exception:
+                pygame.display.iconify()
+            return True
+        for name, rect in btns.items():
+            if name in ("pause", "clear", "loop", "stop") and rect.collidepoint(pos):
                 {"pause": self._toggle_pause, "clear": self.clear_modules,
-                 "reset": self.reset_preset, "stop": self.engine.stop_playback}[name]()
+                 "loop": self._toggle_loop, "stop": self.engine.stop_playback}[name]()
                 return True
         if self.shelf_open and self._shelf_close_rect().collidepoint(pos):
             self.shelf_open = False
@@ -547,11 +558,12 @@ class Renderer:
 
     def _top_buttons(self):
         w = self.screen.get_width()
-        return {"stop": pygame.Rect(w - 272, 8, 36, 36),
-                "pause": pygame.Rect(w - 228, 8, 36, 36),
+        return {"stop": pygame.Rect(w - 316, 8, 36, 36),
+                "pause": pygame.Rect(w - 272, 8, 36, 36),
+                "loop": pygame.Rect(w - 228, 8, 36, 36),
                 "clear": pygame.Rect(w - 184, 8, 36, 36),
-                "reset": pygame.Rect(w - 140, 8, 36, 36),
-                "gear": pygame.Rect(w - 96, 8, 36, 36),
+                "gear": pygame.Rect(w - 140, 8, 36, 36),
+                "mini": pygame.Rect(w - 96, 8, 36, 36),
                 "quit": pygame.Rect(w - 52, 8, 36, 36)}
 
     def clear_modules(self):
@@ -609,6 +621,11 @@ class Renderer:
             os.makedirs(self.config.fonts_dir, exist_ok=True)
             shutil.copy(path, os.path.join(self.config.fonts_dir, os.path.basename(path)))
             self.font_files = self._scan_fonts(self.config.fonts_dir)
+
+    def _toggle_loop(self):
+        audio = self.config.data.setdefault("audio", {})
+        audio["loop"] = not bool(audio.get("loop", False))
+        self._apply_audio()
 
     def _toggle_pause(self):
         paused = not self.runtime.paused
@@ -809,8 +826,10 @@ class Renderer:
         self.quit_hover += ((1.0 if buttons["quit"].inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.quit_hover) * 0.25
         self.pause_hover += ((1.0 if buttons["pause"].inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.pause_hover) * 0.25
         self.stop_hover += ((1.0 if buttons["stop"].inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.stop_hover) * 0.25
+        self.loop_hover += ((1.0 if buttons["loop"].inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.loop_hover) * 0.25
+        self.mini_hover += ((1.0 if buttons["mini"].inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.mini_hover) * 0.25
         self.extra_hover = getattr(self, "extra_hover", {})
-        for n in ("clear", "reset"):
+        for n in ("clear",):
             tgt = 1.0 if buttons[n].inflate(50, 50).collidepoint(self.mouse) else 0.0
             self.extra_hover[n] = self.extra_hover.get(n, 0.0) + (tgt - self.extra_hover.get(n, 0.0)) * 0.25
         col = self.resolve_color(None, "text", "text")
@@ -820,6 +839,23 @@ class Renderer:
             pygame.draw.rect(surf, (*col, a), (4, 4, 28, 28), width=3, border_radius=8)
             pygame.draw.rect(surf, (*col, a), (12, 12, 12, 12), border_radius=3)
             self.screen.blit(surf, buttons["stop"].topleft)
+        if self.loop_hover > 0.05:
+            a = int(255 * min(1.0, self.loop_hover * 1.6))
+            surf = pygame.Surface((36, 36), pygame.SRCALPHA)
+            pygame.draw.rect(surf, (*col, a), (4, 4, 28, 28), width=3, border_radius=8)
+            looping = bool(self.config.data.get("audio", {}).get("loop", False))
+            c = (*col, a) if looping else (*col, a // 2)
+            pygame.draw.arc(surf, c, (10, 10, 16, 16), 0.6, 4.6, 2)
+            pygame.draw.arc(surf, c, (10, 10, 16, 16), 3.7, 5.9, 2)
+            pygame.draw.polygon(surf, c, [(24, 12), (24, 18), (19, 15)])
+            pygame.draw.polygon(surf, c, [(12, 24), (12, 18), (17, 21)])
+            self.screen.blit(surf, buttons["loop"].topleft)
+        if self.mini_hover > 0.05:
+            a = int(255 * min(1.0, self.mini_hover * 1.6))
+            surf = pygame.Surface((36, 36), pygame.SRCALPHA)
+            pygame.draw.rect(surf, (*col, a), (4, 4, 28, 28), width=3, border_radius=8)
+            pygame.draw.line(surf, (*col, a), (12, 21), (24, 21), 3)
+            self.screen.blit(surf, buttons["mini"].topleft)
         if self.pause_hover > 0.05:
             a = int(255 * min(1.0, self.pause_hover * 1.6))
             surf = pygame.Surface((36, 36), pygame.SRCALPHA)
@@ -834,7 +870,7 @@ class Renderer:
             hint = fh.render("right-click: countdown", True, (*col, 150))
             self.screen.blit(hint, (buttons["pause"].centerx - hint.get_width() // 2, buttons["pause"].bottom + 4))
         f = self.ui_font(13)
-        for name, label in (("clear", "CLR"), ("reset", "RST")):
+        for name, label in (("clear", "CLR"),):
             hv = self.extra_hover.get(name, 0.0)
             if hv > 0.05:
                 a = int(255 * min(1.0, hv * 1.6))

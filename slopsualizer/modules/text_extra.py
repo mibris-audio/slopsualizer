@@ -18,7 +18,8 @@ class MarqueeModule(Module):
         x, y, w, h = rect
         color = ctx.resolve_color(self.spec, "color", "text")
         font = ctx.get_font(int(self.spec.get("font_size", 40)),
-                            bool(self.spec.get("bold", False)), bool(self.spec.get("italic", False)))
+                            bool(self.spec.get("bold", False)), bool(self.spec.get("italic", False)),
+                            font_name=self.spec.get("font", ""))
         text = self.spec.get("text", "text")
         rendered = font.render(text + "   " + text + "   ", True, color)
         clip = pygame.Rect(x, y, w, h)
@@ -35,7 +36,8 @@ class WaveTextModule(Module):
         x, y, w, h = rect
         color = ctx.resolve_color(self.spec, "color", "text")
         font = ctx.get_font(int(self.spec.get("font_size", 40)),
-                            bool(self.spec.get("bold", False)), bool(self.spec.get("italic", False)))
+                            bool(self.spec.get("bold", False)), bool(self.spec.get("italic", False)),
+                            font_name=self.spec.get("font", ""))
         text = self.spec.get("text", "text")
         phase = ctx.runtime.beat_phase() * 2 * math.pi
         amp = float(self.spec.get("amplitude", 0.25)) * h / 2
@@ -60,13 +62,15 @@ class EchoTextModule(Module):
         echoes = int(self.spec.get("echoes", 4))
         phase = ctx.runtime.beat_phase()
         font = ctx.get_font(int(self.spec.get("font_size", 40)),
-                            bool(self.spec.get("bold", False)), bool(self.spec.get("italic", False)))
+                            bool(self.spec.get("bold", False)), bool(self.spec.get("italic", False)),
+                            font_name=self.spec.get("font", ""))
         text = self.spec.get("text", "text")
         for e in range(echoes):
             t = (phase + e / echoes) % 1.0
             c = tuple(int(color[k] * (1.0 - t * 0.8)) for k in range(3))
             scale = 1.0 + t * 0.3
             f2 = ctx.get_font(max(8, int(int(self.spec.get("font_size", 40)) * scale)),
-                              bool(self.spec.get("bold", False)), bool(self.spec.get("italic", False)))
+                              bool(self.spec.get("bold", False)), bool(self.spec.get("italic", False)),
+                            font_name=self.spec.get("font", ""))
             r = f2.render(text, True, c)
             surface.blit(r, (x + w / 2 - r.get_width() / 2, y + h / 2 - r.get_height() / 2))

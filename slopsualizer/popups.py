@@ -117,16 +117,29 @@ def settings_widgets(renderer, x, y, w):
     widgets.append(Slider(rx, y + 402 + 5 * 50 + 48, col_w, "grid rows", 1, 9, grid["rows"],
                           lambda v: renderer.set_grid("rows", v)))
     by = y + 402 + 5 * 50 + 96 + 8
-    widgets.append(Button(rx, by, (col_w - 8) // 2, 34, "Save config", renderer.save_config, accent=True))
-    widgets.append(Button(rx + (col_w + 8) // 2, by, (col_w - 8) // 2, 34, "Close",
+    third = (col_w - 16) // 3
+    widgets.append(Button(rx, by, third, 34, "Save config", renderer.save_config, accent=True))
+    widgets.append(Button(rx + third + 8, by, third, 34, "Reset modules",
+                          renderer.reset_preset))
+    widgets.append(Button(rx + 2 * (third + 8), by, third, 34, "Close",
                           lambda: renderer.close_popup()))
     return widgets
 
 
+TEXT_MODULE_TYPES = {"bpm", "input", "label", "song_timer", "clock_text",
+                     "marquee", "wave_text", "echo_text"}
+
+
 def module_widgets(renderer, x, y, w, spec):
     widgets = []
+    if spec.get("type") in TEXT_MODULE_TYPES:
+        fonts = renderer.font_options()
+        cur = spec.get("font", "")
+        cur_label = cur if cur in fonts else "(default: DejaVu Sans Mono)"
+        widgets.append(Dropdown(x, y + 24, w, "font", fonts, fonts.index(cur_label),
+                                lambda v: spec.__setitem__("font", "" if v.startswith("(default") else v)))
     for key, value in spec.items():
-        if key in ("type", "cell", "panel_alpha"):
+        if key in ("type", "cell", "panel_alpha", "font"):
             continue
 
         cy = y + 24 + len(widgets) * 54

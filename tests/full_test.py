@@ -62,7 +62,7 @@ def test_every_module_draws_and_has_popup():
 def SimpleNamespace_ctx(cfg, eng, rt, resolver):
     from types import SimpleNamespace
     return SimpleNamespace(config=cfg, engine=eng, title_text="test",
-                           get_font=lambda s, bold=False, italic=False: pygame.font.Font(None, s),
+                           get_font=lambda s, bold=False, italic=False, font_name="": pygame.font.Font(None, s),
                            resolve_color=resolver, runtime=rt, hud_buttons=[],
                            cell_rect=lambda c, r: (0, 0, 100, 100))
 
@@ -98,6 +98,8 @@ def make_renderer_stub(cfg, eng, rt, resolver):
     r.quit_hover = 0.0
     r.pause_hover = 0.0
     r.stop_hover = 0.0
+    r.loop_hover = 0.0
+    r.mini_hover = 0.0
     r.settle = {}
     r.error_pulse = {}
     r._module_errors = {}
@@ -269,8 +271,10 @@ def test_clear_reset_glow():
     r.reset_preset()
     assert len(r.config.modules) == n, "reset should restore the initial preset"
     btns = r._top_buttons()
-    assert set(btns) == {"stop", "pause", "clear", "reset", "gear", "quit"}
-    assert btns["clear"].left > btns["pause"].right and btns["reset"].left > btns["clear"].right
+    assert set(btns) == {"stop", "pause", "loop", "clear", "gear", "mini", "quit"}
+    assert btns["clear"].left > btns["loop"].right
+    assert btns["gear"].left > btns["clear"].right
+    assert btns["mini"].left > btns["gear"].right and btns["quit"].left > btns["mini"].right
     r.mouse = (100, 100)
     r._draw_hud(SimpleNamespace_ctx(cfg, eng, rt, resolver))
     c, ro = r.cell_at(100, 100)
@@ -375,6 +379,12 @@ def test_stop_countdown_refresh_alpha_toggle():
     btns = r._top_buttons()
     assert "stop" in btns, "stop button must exist next to pause"
     assert btns["stop"].right <= btns["pause"].left
+    assert "loop" in btns and "mini" in btns
+    assert cfg.data["audio"].get("loop", False) is False, "loop must default to off"
+    r._toggle_loop()
+    assert cfg.data["audio"]["loop"] is True
+    r._toggle_loop()
+    assert cfg.data["audio"]["loop"] is False
     # right-click pause opens countdown menu
     r.popup = {"kind": "countdown"}
     r._draw_popup(type("C", (), {"engine": eng2})())
@@ -476,6 +486,50 @@ def test_title_keeps_extension():
     print("  file-name module shows full name with extension OK")
 
 
+def test_module_font_and_settings_reset():
+    cfg = Config.load(None)
+    pygame.init()
+    pygame.display.set_mode((640, 400))
+    eng = fake_engine()
+    rt = RuntimeState(120)
+    resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
+    r = make_renderer_stub(cfg, eng, rt, resolver)
+    r.font_files = r._scan_fonts(cfg.fonts_dir)
+    r.fonts = {}
+    loaded = []
+    real_font = pygame.font.Font
+    pygame.font.Font = lambda path, size: loaded.append(path) or real_font(path, size)
+    try:
+        # per-module font is used when no global font is set
+        r.get_font(40, font_name="VT323-Regular.ttf")
+        assert loaded[-1].endswith("VT323-Regular.ttf"), loaded[-1]
+        # global font overrides the per-module font
+        r.set_font("Bangers-Regular.ttf")
+        r.get_font(40, font_name="VT323-Regular.ttf")
+        assert loaded[-1].endswith("Bangers-Regular.ttf"), loaded[-1]
+        r.set_font("(default: DejaVu Sans Mono)")
+        r.get_font(40, font_name="VT323-Regular.ttf")
+        assert loaded[-1].endswith("VT323-Regular.ttf"), loaded[-1]
+    finally:
+        pygame.font.Font = real_font
+    # module popup offers a font dropdown for text modules, not for others
+    from slopsualizer.popups import module_widgets, settings_widgets
+    from slopsualizer.modules import default_spec
+    spec = default_spec("label")
+    spec["type"] = "label"
+    ws = module_widgets(r, 0, 0, 580, spec)
+    dd = next(w for w in ws if getattr(w, "label", "") == "font")
+    dd.on_change("VT323-Regular.ttf")
+    assert spec["font"] == "VT323-Regular.ttf"
+    assert not any(getattr(w, "label", "") == "font" for w in module_widgets(r, 0, 0, 580, default_spec("bars")))
+    # reset button lives in the settings popup now
+    ws = settings_widgets(r, 0, 0, 580)
+    labels = [getattr(w, "label", "") for w in ws]
+    assert "Reset modules" in labels and "Save config" in labels
+    pygame.quit()
+    print("  per-module font (global override) + settings reset OK")
+
+
 if __name__ == "__main__":
     print("== per-module draw/popup test ==")
     test_every_module_draws_and_has_popup()
@@ -500,6 +554,8 @@ if __name__ == "__main__":
     test_font_selector_and_default()
     print("== title extension ==")
     test_title_keeps_extension()
+    print("== module font + settings buttons ==")
+    test_module_font_and_settings_reset()
     print("FULL TEST PASSED")
 
 

@@ -16,7 +16,8 @@ class BpmModule(Module):
         x, y, w, h = rect
         color = ctx.resolve_color(self.spec, "color", "text")
         font = ctx.get_font(int(self.spec.get("font_size", 48)),
-                            bool(self.spec.get("bold", False)), bool(self.spec.get("italic", False)))
+                            bool(self.spec.get("bold", False)), bool(self.spec.get("italic", False)),
+                            font_name=self.spec.get("font", ""))
         label = f"{int(round(ctx.runtime.bpm))} BPM"
         rendered = font.render(label, True, color)
         surface.blit(rendered, (x + w / 2 - rendered.get_width() / 2, y + h / 2 - rendered.get_height() / 2 - 20))
