@@ -778,7 +778,13 @@ class Renderer:
         self.shelf_anim += ((1.0 if self.shelf_open else 0.0) - self.shelf_anim) * 0.2
         if self.shelf_anim > 0.02:
             r = self._shelf_rect()
-            pygame.draw.rect(self.screen, self.resolve_color(None, "panel", "panel"), r)
+            dragging_new = self.drag is not None and self.drag.get("kind") == "new"
+            if dragging_new:
+                shelf_surf = pygame.Surface(r.size, pygame.SRCALPHA)
+                pygame.draw.rect(shelf_surf, (*self.resolve_color(None, "panel", "panel"), 80), shelf_surf.get_rect())
+                self.screen.blit(shelf_surf, r.topleft)
+            else:
+                pygame.draw.rect(self.screen, self.resolve_color(None, "panel", "panel"), r)
             pygame.draw.line(self.screen, self.resolve_color(None, "accent", "accent"), r.topleft, r.topright, 2)
             cr = self._shelf_close_rect()
             pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"), cr, border_radius=6)
