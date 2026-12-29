@@ -48,6 +48,12 @@ def settings_widgets(renderer, x, y, w):
     label = audio.get("device_name") or ("default" if current is None else next((d for d in devs if d.startswith(f"[{current}]")), "default"))
     widgets.append(Toggle(x, ly + 340, col_w, "refuse overlapping moves", bool(data.get("auto_fit", True)),
                           renderer.set_auto_fit))
+    ov = data.setdefault("overrides", {})
+    widgets.append(Toggle(x, ly + 384, col_w, "override ALL panel alpha", bool(ov.get("panel_alpha_on", False)),
+                          lambda v: ov.__setitem__("panel_alpha_on", v)))
+    widgets.append(Slider(x, ly + 428, col_w, "panel alpha (all)", 0, 255,
+                          int(ov.get("panel_alpha") or 220),
+                          lambda v: ov.__setitem__("panel_alpha", int(v))))
     widgets.append(Dropdown(x, ly + 94, col_w, "audio device", devs,
                             devs.index(label) if label in devs else 0, renderer.set_audio_device))
     widgets.append(Label(x, ly + 142, col_w, renderer.audio_status or " ", size=15, color_key="accent"))

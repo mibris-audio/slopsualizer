@@ -278,6 +278,46 @@ def test_clear_reset_glow():
     pygame.quit()
 
 
+def test_spectrum_logbins_and_overrides():
+    import numpy as np
+    from slopsualizer.audio_engine import AudioEngine
+    eng = AudioEngine(mode="mic")
+    eng.samplerate = 44100
+    eng.ring = np.zeros(eng.samplerate * 2, dtype=np.float32)
+    t = np.linspace(0, 2, 88200)
+    eng._push((0.8 * np.sin(2 * np.pi * 4000 * t)).astype(np.float32))
+    spec = eng.get_spectrum(64)
+    peak = int(np.argmax(spec))
+    assert peak > 20, f"4kHz tone should land in a mid/high bin with log spacing, got {peak}"
+    cfg = Config.load(None)
+    pygame.init()
+    pygame.display.set_mode((640, 400))
+    eng2 = fake_engine()
+    rt = RuntimeState(120)
+    resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
+    r = make_renderer_stub(cfg, eng2, rt, resolver)
+    ctx = SimpleNamespace_ctx(cfg, eng2, rt, resolver)
+    bpm = REGISTRY["bpm"](default_spec("bpm"))
+    layer = pygame.Surface((300, 200), pygame.SRCALPHA)
+    bpm.draw(layer, (0, 0, 300, 200), ctx)
+    ctx.hud_buttons.clear()
+    bpm.draw_hud(pygame.display.get_surface(), (0, 0, 300, 200), ctx)
+    assert len(ctx.hud_buttons) == 3, "bpm module should offer TAP, -, +"
+    from slopsualizer.modules.base import Module
+    m = Module(default_spec("bars"))
+    cfg.data["overrides"] = {"panel_alpha_on": True, "panel_alpha": 42, "main": "", "all_modules": ""}
+    layer3 = pygame.Surface((100, 100), pygame.SRCALPHA)
+    m.draw_panel(layer3, (0, 0, 100, 100), ctx)
+    assert layer3.get_at((50, 50))[3] == 42, "global panel alpha override must win"
+    cfg.data["overrides"]["panel_alpha_on"] = False
+    m.spec["panel_alpha"] = 99
+    layer2 = pygame.Surface((100, 100), pygame.SRCALPHA)
+    m.draw_panel(layer2, (0, 0, 100, 100), ctx)
+    assert layer2.get_at((50, 50))[3] == 99
+    print("  log spectrum + bpm hud + panel alpha override OK")
+    pygame.quit()
+
+
 def test_playback_callback_and_timer_fmt():
     import numpy as np, soundfile as sf, tempfile, os
     from slopsualizer.audio_engine import AudioEngine
@@ -309,6 +349,8 @@ if __name__ == "__main__":
     test_misc()
     print("== integration loop ==")
     test_integration_loop()
+    print("== spectrum/bpm/alpha ==")
+    test_spectrum_logbins_and_overrides()
     print("== playback callback + timer fmt ==")
     test_playback_callback_and_timer_fmt()
     print("== drop + image + countdown ==")

@@ -280,17 +280,21 @@ class AudioEngine:
         with self.lock:
             if self._spec_cache is not None and self._spec_cache[0] == self.ring_pos and self._spec_cache[1] == bins:
                 return self._spec_cache[2]
-        n = 4096
+        n = 8192
         wave = self.get_waveform(n)
         if wave.size == 0 or not np.any(wave):
             return np.zeros(bins, dtype=np.float32)
-        windowed = wave * np.hanning(n)
+        windowed = wave * np.hanning(len(wave))
         spectrum = np.abs(np.fft.rfft(windowed))
-        spectrum = spectrum[: bins * 8]
-        edges = np.linspace(0, len(spectrum), bins + 1).astype(int)
-        mag = np.array([spectrum[edges[i]:edges[i + 1]].max() if edges[i] < edges[i + 1] else 0
-                        for i in range(bins)], dtype=np.float32)
-        mag = mag / (n / 4 + 1e-9)
+        freqs = np.fft.rfftfreq(len(wave), 1.0 / self.samplerate)
+        edges = np.logspace(np.log10(20.0), np.log10(self.samplerate / 2.0), bins + 1)
+        mag = np.zeros(bins, dtype=np.float32)
+        for i in range(bins):
+            lo, hi = edges[i], edges[i + 1]
+            sel = (freqs >= lo) & (freqs < hi)
+            if np.any(sel):
+                mag[i] = spectrum[sel].max()
+        mag = mag / (len(wave) / 4 + 1e-9)
         mag = np.clip(mag * self.sensitivity, 0, 1)
         with self.lock:
             self._spec_cache = (self.ring_pos, bins, mag)

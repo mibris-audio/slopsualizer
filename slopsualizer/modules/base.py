@@ -57,7 +57,11 @@ class Module:
     def draw_panel(self, surface, rect, ctx):
         x, y, w, h = (int(round(v)) for v in rect)
         corner = ctx.config.shape_theme
-        alpha = int(self.spec.get("panel_alpha", ctx.config.theme.panel_alpha))
+        ov = ctx.config.data.get("overrides", {})
+        if ov.get("panel_alpha_on") and ov.get("panel_alpha", "") != "":
+            alpha = int(ov["panel_alpha"])
+        else:
+            alpha = int(self.spec.get("panel_alpha", ctx.config.theme.panel_alpha))
         panel = pygame.Surface((w, h), pygame.SRCALPHA)
         color = (*ctx.resolve_color(None, "panel"), alpha)
         poly = shape_polygon(corner, 0, 0, w, h)

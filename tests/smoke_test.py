@@ -40,7 +40,7 @@ def main():
     s = engine.get_spectrum(64)
     assert s.shape == (64,) and s.max() > 0, "spectrum should peak at 440 Hz"
     peak_bin = int(np.argmax(s))
-    assert 2 <= peak_bin <= 20, f"expected low-frequency peak, got bin {peak_bin}"
+    assert 5 < peak_bin < 60, f"440Hz should land mid-spectrum with log bins, got bin {peak_bin}"
     engine.stop()
     os.unlink(tmp.name)
 
@@ -313,7 +313,7 @@ def main():
     _t.sleep(0.05)
     assert r.runtime.beat_phase() == p1, "beat must freeze while paused"
     r.runtime.set_paused(False)
-    assert "tapper" in REG2
+    assert "tapper" not in REG2 and "bpm" in REG2
     r.shelf_scroll = 9999
     items, sh = r._shelf_metrics()
     r.shelf_scroll = 0
