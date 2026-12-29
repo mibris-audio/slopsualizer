@@ -3,6 +3,7 @@ import os
 import sys
 
 from .config import Config
+from .renderer import Renderer
 
 
 class _Tee:

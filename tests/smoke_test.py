@@ -79,6 +79,12 @@ def main():
 
     pygame.quit()
 
+    import slopsualizer.__main__ as m
+    assert hasattr(m, "Renderer") and hasattr(m, "Config"), "entrypoint must import Renderer/Config"
+    import inspect
+    src = inspect.getsource(m)
+    assert "--configure" not in src, "configurator flag must be gone"
+
     from slopsualizer.audio_engine import AudioEngine as AE
     tone = _make_wav()
     eng = AE(mode="file", path=tone, loop=True)
