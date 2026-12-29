@@ -593,6 +593,7 @@ class Renderer:
             audio = self.config.data.setdefault("audio", {})
             audio["path"] = path
             audio["mode"] = "file"
+            self.title_text = os.path.basename(path)
             self.drop_status = f"audio: {os.path.basename(path)}"
             self.drop_status_t = self._now()
             self._apply_audio()
