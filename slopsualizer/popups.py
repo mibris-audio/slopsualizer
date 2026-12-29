@@ -1,5 +1,6 @@
 import os
 
+import os
 from .gui.widgets import Button, ColorInput, Dropdown, Label, Slider, TextInput, Toggle, rgb_to_hex
 from .theme import THEMES, SHAPE_THEMES
 
@@ -35,9 +36,19 @@ def settings_widgets(renderer, x, y, w):
                              renderer.set_audio_path))
     widgets.append(TextInput(x, y + 132, col_w, "audio folder", renderer.browse_folder,
                              lambda v: setattr(renderer, "browse_folder", v)))
-    widgets.append(Button(x, y + 186, col_w, 30, "Open in file explorer",
+    half = col_w // 2 - 4
+    widgets.append(Button(x, y + 186, half, 30, "Open in explorer",
                           lambda: renderer.open_explorer(renderer.browse_folder), accent=True))
-    ly = y + 226
+    widgets.append(Button(x + half + 8, y + 186, half, 30, "Refresh",
+                          lambda: renderer.refresh_files()))
+    files = ["(none in folder)"] + renderer.audio_files()
+    cur = audio.get("path", "")
+    cur_name = os.path.basename(cur) if cur else "(none in folder)"
+    widgets.append(Dropdown(x, y + 226, col_w, "pick audio file", files,
+                            files.index(cur_name) if cur_name in files else 0,
+                            lambda v: renderer.set_audio_path(
+                                "" if v == "(none in folder)" else os.path.join(renderer.browse_folder, v))))
+    ly = y + 266
     widgets.append(Toggle(x, ly, col_w, "loop file", bool(audio.get("loop", False)),
                           renderer.set_audio_loop))
     widgets.append(Slider(x, ly + 40, col_w, "countdown before file (s)", 0, 10,
@@ -48,12 +59,12 @@ def settings_widgets(renderer, x, y, w):
     label = audio.get("device_name") or ("default" if current is None else next((d for d in devs if d.startswith(f"[{current}]")), "default"))
     widgets.append(Toggle(x, ly + 340, col_w, "refuse overlapping moves", bool(data.get("auto_fit", True)),
                           renderer.set_auto_fit))
-    ov = data.setdefault("overrides", {})
-    widgets.append(Toggle(x, ly + 384, col_w, "override ALL panel alpha", bool(ov.get("panel_alpha_on", False)),
-                          lambda v: ov.__setitem__("panel_alpha_on", v)))
+    ovr = data.setdefault("overrides", {})
+    widgets.append(Toggle(x, ly + 384, col_w, "override ALL panel alpha", bool(ovr.get("panel_alpha_on", False)),
+                          lambda v: ovr.__setitem__("panel_alpha_on", v)))
     widgets.append(Slider(x, ly + 428, col_w, "panel alpha (all)", 0, 255,
-                          int(ov.get("panel_alpha") or 220),
-                          lambda v: ov.__setitem__("panel_alpha", int(v))))
+                          int(ovr.get("panel_alpha") or 220),
+                          lambda v: ovr.__setitem__("panel_alpha", int(v))))
     widgets.append(Dropdown(x, ly + 94, col_w, "audio device", devs,
                             devs.index(label) if label in devs else 0, renderer.set_audio_device))
     widgets.append(Label(x, ly + 142, col_w, renderer.audio_status or " ", size=15, color_key="accent"))

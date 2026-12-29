@@ -85,6 +85,19 @@ class AudioEngine:
         self.position = 0
         self._start_time = None
 
+    def stop_playback(self):
+        self.position = 0
+        self.finished = False
+        if self._file is not None:
+            self._file.seek(0)
+        if self.stream is not None:
+            try:
+                self.stream.stop()
+                self.stream.start()
+            except Exception:
+                pass
+        self._start_time = time.time()
+
     def set_paused(self, paused):
         self.paused = paused
         if self.stream is not None:
