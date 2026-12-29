@@ -235,6 +235,9 @@ class Renderer:
         self.config.data.setdefault("audio", {})["path"] = path
         if path:
             self.config.data["audio"]["mode"] = "file"
+            self.title_text = os.path.basename(path)
+        else:
+            self.title_text = "live input"
         self._apply_audio()
 
     def set_audio_loop(self, value):

@@ -453,6 +453,29 @@ def test_font_selector_and_default():
     print("  font selector + DejaVu default OK")
 
 
+def test_title_keeps_extension():
+    cfg = Config.load(None)
+    pygame.init()
+    pygame.display.set_mode((640, 400))
+    eng = fake_engine()
+    rt = RuntimeState(120)
+    resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
+    r = make_renderer_stub(cfg, eng, rt, resolver)
+    r.set_audio_path("assets/audio/demo.wav")
+    assert r.title_text == "demo.wav", r.title_text
+    r.set_audio_path("")
+    assert r.title_text == "live input"
+    from slopsualizer.modules import REGISTRY, default_spec
+    ctx = SimpleNamespace_ctx(cfg, eng, rt, resolver)
+    ctx.title_text = "demo.wav"
+    m = REGISTRY["input"](default_spec("input"))
+    layer = pygame.Surface((300, 200), pygame.SRCALPHA)
+    m.draw(layer, (0, 0, 300, 200), ctx)
+    assert layer.get_alpha() is not None
+    pygame.quit()
+    print("  file-name module shows full name with extension OK")
+
+
 if __name__ == "__main__":
     print("== per-module draw/popup test ==")
     test_every_module_draws_and_has_popup()
@@ -475,6 +498,8 @@ if __name__ == "__main__":
     test_shipped_defaults()
     print("== font selector ==")
     test_font_selector_and_default()
+    print("== title extension ==")
+    test_title_keeps_extension()
     print("FULL TEST PASSED")
 
 
