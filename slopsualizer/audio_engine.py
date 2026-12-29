@@ -47,7 +47,7 @@ def loopback_guidance():
 
 def engine_from_config(config):
     audio = config.data.get("audio", {})
-    mode = audio.get("mode", "system")
+    mode = audio.get("mode", "file")
     path = audio.get("path") or None
     if mode == "file" and not path:
         mode = "system"

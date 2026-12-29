@@ -258,11 +258,14 @@ def main():
     ws = settings_widgets(r, 20, 50, 440)
     labels = [getattr(w, "label", "") for w in ws]
     assert any("explorer" in l for l in labels), "settings should offer opening the OS file explorer"
-    assert "audio" in r.config.data and r.config.data["audio"]["mode"] == "system"
-    r.config.data["audio"]["path"] = ""
+    assert "audio" in r.config.data and r.config.data["audio"]["mode"] == "file"
+    assert r.config.data["audio"]["path"] == "assets/audio/demo.wav"
     from slopsualizer.audio_engine import engine_from_config
     eng3 = engine_from_config(r.config)
-    assert eng3.mode == "system", "desktop audio should be the default source"
+    assert eng3.mode == "file" and eng3.path.endswith("demo.wav"), "bundled demo track should be the default source"
+    r.config.data["audio"]["path"] = ""
+    eng4 = engine_from_config(r.config)
+    assert eng4.mode == "system", "no file configured should fall back to desktop audio"
     assert "input" in REG2 and "title" not in REG2
     assert len(REG2) >= 40, f"expected many modules, got {len(REG2)}"
     assert "react3d" in REG2 and "spin3d" in REG2 and "image" in REG2

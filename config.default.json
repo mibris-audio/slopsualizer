@@ -56,17 +56,18 @@
       "shape": "theme"
     },
     {
-      "type": "spectrum_dots",
+      "type": "input",
       "cell": {
         "col": 5,
         "row": 0,
         "col_span": 6,
         "row_span": 3
       },
-      "color": "accent2",
-      "dots": 24,
-      "dot_size": 10,
-      "shape": "theme"
+      "color": "text",
+      "font_size": 44,
+      "align": "center",
+      "bold": true,
+      "italic": false
     },
     {
       "type": "vu",
@@ -122,5 +123,10 @@
   ],
   "window_mode": "borderless",
   "sensitivity": 4.0,
-  "shape_theme": "squircle"
+  "shape_theme": "squircle",
+  "audio": {
+    "mode": "file",
+    "path": "assets/audio/demo.wav"
+  },
+  "bpm": 112
 }

@@ -13,7 +13,8 @@ DEFAULT_CONFIG = {
     "shape_theme": "squircle",
     "theme_overrides": {},
     "overrides": {"main": "", "all_modules": "", "panel_alpha": "", "panel_alpha_on": False},
-    "audio": {"mode": "system", "path": "", "loop": False, "device": None, "countdown": 0},
+    "audio": {"mode": "file", "path": "assets/audio/demo.wav", "loop": False, "device": None, "countdown": 0},
+    "bpm": 112,
     "background_image": "",
     "fonts_dir": "assets/fonts",
     "grid": {"cols": 16, "rows": 9, "gap": 4, "margin": 48},
@@ -59,17 +60,18 @@ DEFAULT_CONFIG = {
         "shape": "theme"
     },
     {
-        "type": "spectrum_dots",
+        "type": "input",
         "cell": {
             "col": 5,
             "row": 0,
             "col_span": 6,
             "row_span": 3
         },
-        "color": "accent2",
-        "dots": 24,
-        "dot_size": 10,
-        "shape": "theme"
+        "color": "text",
+        "font_size": 44,
+        "align": "center",
+        "bold": True,
+        "italic": False
     },
     {
         "type": "vu",

@@ -24,7 +24,7 @@ TEXT_FIELDS = {"text", "path"}
 
 def settings_widgets(renderer, x, y, w):
     data = renderer.config.data
-    audio = data.setdefault("audio", {"mode": "mic", "path": "", "loop": False, "device": None})
+    audio = data.setdefault("audio", {"mode": "file", "path": "assets/audio/demo.wav", "loop": False, "device": None})
     widgets = []
     col_w = (w - 24) // 2
     rx = x + col_w + 24

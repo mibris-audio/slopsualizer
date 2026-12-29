@@ -22,7 +22,7 @@ class Renderer:
         self.engine = engine
         self.title_text = title_text
         self.config_path = config_path or "config.json"
-        self.runtime = RuntimeState(config.data.get("bpm", 120))
+        self.runtime = RuntimeState(config.data.get("bpm", 112))
         self.runtime.overrides.update(config.overrides)
         pygame.init()
         pygame.event.set_allowed(None)
