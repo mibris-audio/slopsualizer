@@ -557,6 +557,54 @@ def test_new_module_collision_refused():
     print("  new-module collision refusal + pulse OK")
 
 
+def test_stop_while_paused_and_module_reset():
+    import numpy as np, soundfile as sf, tempfile, os, time
+    from slopsualizer.audio_engine import AudioEngine
+    path = os.path.join(tempfile.mkdtemp(), "t.wav")
+    sf.write(path, np.zeros((44100, 2), dtype=np.float32), 44100)
+    eng = AudioEngine(mode="file", path=path)
+    eng._sd = type("SD", (), {"CallbackStop": type("CS", (Exception,), {})})()
+    eng._open_file()
+    eng.samplerate = eng._file.samplerate
+    eng.ring = np.zeros(8192, dtype=np.float32)
+    out = np.zeros((1024, 2), dtype=np.float32)
+    for _ in range(20):
+        try:
+            eng._playback_callback(out, 1024, None, None)
+        except eng._sd.CallbackStop:
+            break
+    assert eng.position > 0
+    eng.set_paused(True)
+    assert eng.paused
+    cfg = Config.load(None)
+    pygame.init()
+    pygame.display.set_mode((640, 400))
+    eng2 = fake_engine()
+    rt = RuntimeState(112)
+    resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
+    r = make_renderer_stub(cfg, eng2, rt, resolver)
+    r._toggle_pause()  # pause everything
+    assert rt.paused
+    r.engine = eng
+    mod = REGISTRY["spectrogram"](default_spec("spectrogram"))
+    ctx0 = SimpleNamespace_ctx(cfg, eng, rt, resolver)
+    for _ in range(5):
+        mod.update(1/60, eng, ctx0)
+    assert len(mod.history) == 5
+    r.modules = [(mod, (0, 0, 100, 100))]
+    r._stop_all()
+    assert rt.paused, "stop while paused must keep everything paused"
+    assert eng.paused and eng.position == 0
+    assert rt.beat_phase() < 0.05, "beat clock must restart at ~0 so play resumes in sync"
+    assert len(mod.history) == 0, "stop must reset module state to idle"
+    # unpause -> beat phase still starts from ~0
+    r._toggle_pause()
+    assert not rt.paused
+    assert rt.beat_phase() < 0.05
+    pygame.quit()
+    print("  stop-while-paused keeps pause, resets modules + beat clock OK")
+
+
 if __name__ == "__main__":
     print("== per-module draw/popup test ==")
     test_every_module_draws_and_has_popup()
@@ -585,6 +633,8 @@ if __name__ == "__main__":
     test_module_font_and_settings_reset()
     print("== collision refusal ==")
     test_new_module_collision_refused()
+    print("== stop/pause semantics ==")
+    test_stop_while_paused_and_module_reset()
     print("FULL TEST PASSED")
 
 

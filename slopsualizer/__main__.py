@@ -1,7 +1,38 @@
 import argparse
 import os
+import sys
 
 from .config import Config
+
+
+class _Tee:
+    def __init__(self, *streams):
+        self.streams = streams
+
+    def write(self, data):
+        for s in self.streams:
+            try:
+                s.write(data)
+                s.flush()
+            except Exception:
+                pass
+
+    def flush(self):
+        for s in self.streams:
+            try:
+                s.flush()
+            except Exception:
+                pass
+
+
+def _start_session_log():
+    try:
+        os.makedirs("logs", exist_ok=True)
+        fh = open(os.path.join("logs", "last_session.log"), "w", encoding="utf-8")
+        sys.stdout = _Tee(sys.stdout, fh)
+        sys.stderr = _Tee(sys.stderr, fh)
+    except Exception:
+        pass
 
 
 def build_engine(config):
@@ -16,6 +47,7 @@ def main():
                         help="Open the config GUI instead of the visualizer")
     parser.add_argument("--title", help="Song title shown in the title module (defaults to file name)")
     args = parser.parse_args()
+    _start_session_log()
 
     if args.configure:
         from .gui.app import run_gui

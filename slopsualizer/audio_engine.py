@@ -90,13 +90,15 @@ class AudioEngine:
         self.finished = False
         if self._file is not None:
             self._file.seek(0)
-        if self.stream is not None:
+        if self.stream is not None and not self.paused:
             try:
                 self.stream.stop()
                 self.stream.start()
             except Exception:
                 pass
         self._start_time = time.time()
+        if hasattr(self, "ring") and self.ring is not None:
+            self.ring[:] = 0
 
     def set_paused(self, paused):
         self.paused = paused
