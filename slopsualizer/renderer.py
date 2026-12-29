@@ -27,6 +27,8 @@ class Renderer:
         pygame.init()
         pygame.event.set_allowed(None)
         self.win = None
+        self._pixel_alpha = False
+        self._holes = []
         self.apply_window_mode(self.config.data.get("window_mode", "borderless"))
         self.clock = pygame.time.Clock()
         self.fonts = {}
@@ -69,18 +71,32 @@ class Renderer:
     def apply_window_mode(self, mode):
         self.config.data["window_mode"] = mode
         w, h = self.config.window["width"], self.config.window["height"]
+        want_alpha = bool(getattr(self, "_holes", [])) and mode != "fullscreen"
         if self.win is not None:
             self.win.destroy()
-        if mode == "fullscreen":
-            self.win = pygame.Window(size=(w, h))
-            self.win.set_fullscreen(True)
-        elif mode == "windowed":
-            self.win = pygame.Window(size=(w, h), resizable=True)
+            self.win = None
+        self._pixel_alpha = False
+        if want_alpha:
+            flags = pygame.SRCALPHA | (pygame.NOFRAME if mode == "borderless" else pygame.RESIZABLE)
+            self.screen = pygame.display.set_mode((w, h), flags)
+            self._pixel_alpha = True
         else:
-            self.win = pygame.Window(size=(w, h), borderless=True)
-        self.screen = self.win.get_surface()
+            if mode == "fullscreen":
+                self.win = pygame.Window(size=(w, h))
+                self.win.set_fullscreen(True)
+            elif mode == "windowed":
+                self.win = pygame.Window(size=(w, h), resizable=True)
+            else:
+                self.win = pygame.Window(size=(w, h), borderless=True)
+            self.screen = self.win.get_surface()
         self.reload_background()
         self.rebuild_modules()
+
+    def _sync_holes(self):
+        self._holes = [rect for (mod, rect), spec in zip(self.modules, self.module_specs)
+                       if spec.get("type") == "transparency"]
+        if bool(self._holes) != getattr(self, "_pixel_alpha", False):
+            self.apply_window_mode(self.config.data.get("window_mode", "borderless"))
 
     def set_sensitivity(self, value):
         self.config.data["sensitivity"] = float(value)
@@ -153,6 +169,7 @@ class Renderer:
             cls = REGISTRY.get(spec["type"])
             if cls is not None:
                 self.modules.append((cls(spec), rect))
+        self._sync_holes()
 
     def _scan_fonts(self, fonts_dir):
         found = []
@@ -420,7 +437,8 @@ class Renderer:
                     elif not clicked:
                         if self._corner_resize_zone(event.pos):
                             self.drag = {"kind": "winresize"}
-                        elif (self.config.data.get("window_mode") == "borderless"
+                        elif (self.win is not None
+                              and self.config.data.get("window_mode") == "borderless"
                               and event.pos[1] <= 30):
                             pos = self.win.position
                             self.drag = {"kind": "winmove",
@@ -432,7 +450,7 @@ class Renderer:
                 elif event.type in (getattr(pygame, "WINDOWENTER", -98), pygame.MOUSEMOTION):
                     self.mouse_inside = True
                 elif event.type == pygame.MOUSEMOTION:
-                    if self.drag and self.drag.get("kind") == "winmove":
+                    if self.win is not None and self.drag and self.drag.get("kind") == "winmove":
                         g = self.drag["grab"]
                         self.win.position = (event.pos[0] + g[0], event.pos[1] + g[1])
                     elif self.drag and self.drag.get("kind") == "winresize":
@@ -516,7 +534,13 @@ class Renderer:
             self._draw_hud(ctx)
             if self.popup is not None:
                 self._draw_popup(ctx)
-            self.win.flip()
+            if self._pixel_alpha:
+                for hole in self._holes:
+                    pygame.draw.rect(self.screen, (0, 0, 0, 0), pygame.Rect(hole))
+            if self.win is not None:
+                self.win.flip()
+            else:
+                pygame.display.flip()
         pygame.quit()
 
     def _update_hover(self):
@@ -556,7 +580,10 @@ class Renderer:
             return True
         if btns["mini"].collidepoint(pos):
             try:
-                self.win.minimize()
+                if self.win is not None:
+                    self.win.minimize()
+                else:
+                    pygame.display.iconify()
             except Exception:
                 pygame.display.iconify()
             return True

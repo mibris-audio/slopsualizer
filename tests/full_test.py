@@ -80,6 +80,8 @@ def make_renderer_stub(cfg, eng, rt, resolver):
     r.font_files = []
     r.background = None
     r.win = None
+    r._pixel_alpha = False
+    r._holes = []
     r.screen = pygame.display.get_surface()
     r.mouse = (0, 0)
     r.hover_index = None
@@ -870,6 +872,46 @@ def test_move_grab_offset_and_settings_sections():
     print("  grab-offset move + settings sections OK")
 
 
+def test_transparency_window_module():
+    import numpy as np
+    cfg = Config.load(None)
+    pygame.init()
+    pygame.display.set_mode((1280, 720))
+    eng = fake_engine()
+    rt = RuntimeState(120)
+    resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
+    r = make_renderer_stub(cfg, eng, rt, resolver)
+    assert "transparency" in REGISTRY
+    # module draws without error
+    ctx = SimpleNamespace_ctx(cfg, eng, rt, resolver)
+    m = REGISTRY["transparency"](default_spec("transparency"))
+    layer = pygame.Surface((200, 100), pygame.SRCALPHA)
+    m.draw(layer, (0, 0, 200, 100), ctx)
+    assert pygame.surfarray.array_alpha(layer).max() > 0
+    # adding a transparency module registers a hole and switches to pixel alpha
+    r.config.modules.append(default_spec("transparency"))
+    r.config.modules[-1]["cell"] = {"col": 0, "row": 0, "col_span": 2, "row_span": 2}
+    r._pixel_alpha = False
+    r.rebuild_modules()
+    assert len(r._holes) == 1, r._holes
+    assert r._pixel_alpha is True, "window must switch to per-pixel alpha when a hole exists"
+    # hole punching zeroes alpha in the hole rect on an SRCALPHA surface
+    surf = pygame.Surface((1280, 720), pygame.SRCALPHA)
+    surf.fill((30, 30, 40, 255))
+    for hole in r._holes:
+        pygame.draw.rect(surf, (0, 0, 0, 0), pygame.Rect(hole))
+    hx, hy, hw, hh = r._holes[0]
+    al = pygame.surfarray.array_alpha(surf)
+    assert al[hx + 2, hy + 2] == 0 and al[hx + hw - 2, hy + hh - 2] == 0
+    assert al[hx + hw + 20, hy + 20] == 255, "outside the hole stays opaque"
+    # removing it restores normal window
+    r.config.modules.pop()
+    r.rebuild_modules()
+    assert r._holes == [] and r._pixel_alpha is False
+    pygame.quit()
+    print("  transparency window module OK")
+
+
 if __name__ == "__main__":
     print("== per-module draw/popup test ==")
     test_every_module_draws_and_has_popup()
@@ -910,6 +952,8 @@ if __name__ == "__main__":
     test_scale_align_bpm_center()
     print("== move offset + settings sections ==")
     test_move_grab_offset_and_settings_sections()
+    print("== transparency window ==")
+    test_transparency_window_module()
     print("FULL TEST PASSED")
 
 

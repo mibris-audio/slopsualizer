@@ -148,6 +148,8 @@ def main():
     r.error_pulse = {}
     r.settle = {}
     r.win = None
+    r._pixel_alpha = False
+    r._holes = []
     r.screen = pygame.display.get_surface()
     r.rebuild_modules()
     r.runtime.bpm = 128
