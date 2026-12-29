@@ -51,6 +51,9 @@ class Module:
     def update(self, dt, engine, ctx):
         pass
 
+    def reset(self):
+        type(self).__init__(self, self.spec)
+
     def draw(self, surface, rect, ctx):
         pass
 
