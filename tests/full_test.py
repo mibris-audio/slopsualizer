@@ -864,7 +864,7 @@ def test_move_grab_offset_and_settings_sections():
     from slopsualizer.popups import settings_widgets
     ws = settings_widgets(r, 0, 0, 580)
     texts = [getattr(w, "text", "") for w in ws if w.__class__.__name__ == "Label"]
-    for section in ("AUDIO", "PLAYBACK & DEVICE", "WINDOW, GRID & PANELS", "THEME", "COLOR OVERRIDES", "GRID (16:9)"):
+    for section in ("AUDIO", "PLAYBACK & DEVICE", "WINDOW, GRID & PANELS", "THEME", "COLOR OVERRIDES", "GRID SIZE (16:9)"):
         assert section in texts, f"missing settings section {section}"
     pygame.quit()
     print("  grab-offset move + settings sections OK")

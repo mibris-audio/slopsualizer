@@ -796,9 +796,9 @@ class Renderer:
                 continue
             if y > 80:
                 y += 10
+            x = 20  # headers always snap to the left edge
             entries.append(("header", cat, pygame.Rect(x, y, 200, 22)))
             y += 30
-            x = 20
             for mtype in cat_types:
                 label = LABELS.get(mtype, mtype)
                 tw = f.render(label, True, (255, 255, 255)).get_width()
@@ -854,7 +854,7 @@ class Renderer:
             self.screen.blit(glow, cr.topleft)
             pygame.draw.rect(self.screen, (*self.resolve_color(None, "accent", "accent"), 70),
                              cr, width=1, border_radius=6)
-        hot_bottom = True  # shelf tab (and its search bar) always visible
+        hot_bottom = self.mouse[1] > h - 70 or self.shelf_open
         if hot_bottom:
             tab = self._shelf_tab_rect()
             pygame.draw.rect(self.screen, self.resolve_color(None, "panel", "panel"), tab, border_radius=8)
@@ -878,6 +878,15 @@ class Renderer:
             x = f0.render("x", True, self.resolve_color(None, "background", "#000000"))
             self.screen.blit(x, (cr.centerx - x.get_width() // 2, cr.centery - x.get_height() // 2))
             self.shelf_search.rect = pygame.Rect(16, r.top + 14, 260, 34)
+            self.shelf_search.label = ""
+            # constant outline so the search bar is always visible
+            pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"),
+                             self.shelf_search.rect, width=1, border_radius=8)
+            if not self.shelf_search.value and not self.shelf_search.focused:
+                ph = self.ui_font(15).render("search modules", True,
+                                              (*self.resolve_color(None, "text", "text"), 120))
+                self.screen.blit(ph, (self.shelf_search.rect.x + 10,
+                                     self.shelf_search.rect.centery - ph.get_height() // 2))
             colors = {"panel2": self.resolve_color(None, "panel", "panel"),
                       "text": self.resolve_color(None, "text", "text"),
                       "muted": (154, 154, 173), "accent": self.resolve_color(None, "accent", "accent")}

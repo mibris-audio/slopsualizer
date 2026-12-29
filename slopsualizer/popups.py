@@ -33,8 +33,8 @@ def settings_widgets(renderer, x, y, w):
     rx = x + col_w + 24
 
     def header(col_x, cy, text):
-        widgets.append(Label(col_x, cy, col_w, text.upper(), size=14, color_key="accent"))
-        return cy + 24
+        widgets.append(Label(col_x, cy, col_w, text.upper(), size=16, color_key="accent"))
+        return cy + 28
 
     # ---- left column ----
     cy = header(x, y, "Audio")
@@ -124,7 +124,7 @@ def settings_widgets(renderer, x, y, w):
         current = ov.get(key, getattr(theme, key))
         widgets.append(ColorInput(rx, cy + 100 + i * 50, col_w, f"theme: {key}", current,
                                   lambda v, k=key: ov.__setitem__(k, v)))
-    cy = header(rx, cy + 350, "Grid (16:9)")
+    cy = header(rx, cy + 354, "Grid size (16:9)")
     grid = data.setdefault("grid", {"cols": 16, "rows": 9, "gap": 4, "margin": 48})
     widgets.append(Slider(rx, cy, col_w, "grid columns", 16, 48, grid["cols"],
                           lambda v: renderer.set_grid("cols", v)))
