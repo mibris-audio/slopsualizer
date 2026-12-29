@@ -254,10 +254,9 @@ def main():
     from slopsualizer.popups import settings_widgets, module_widgets
     ws = settings_widgets(r, 20, 50, 440)
     assert len(ws) >= 10
-    r.browse_open = True
     ws = settings_widgets(r, 20, 50, 440)
-    assert len(ws) >= 11, "file browser submenu should add widgets"
-    r.browse_open = False
+    labels = [getattr(w, "label", "") for w in ws]
+    assert any("explorer" in l for l in labels), "settings should offer opening the OS file explorer"
     assert "audio" in r.config.data and r.config.data["audio"]["mode"] == "system"
     r.config.data["audio"]["path"] = ""
     from slopsualizer.audio_engine import engine_from_config

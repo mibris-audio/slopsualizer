@@ -102,6 +102,8 @@ def make_renderer_stub(cfg, eng, rt, resolver):
     r._module_errors = {}
     r.countdown_end = None
     r.audio_status = ""
+    r.drop_status = ""
+    r.drop_status_t = 0.0
     r.browse_open = False
     r.browse_folder = "."
     r.rebuild_modules()
@@ -151,8 +153,14 @@ def test_integration_loop():
             for _ in range(3):
                 move(400 + _ * 30, 300); down(400 + _ * 30, 300); up(400 + _ * 30, 300)
                 time.sleep(0.05)
+            time.sleep(0.3)
+            print("   debug events:", getattr(r, "_evlog", [])[-12:])
             post(pygame.KEYDOWN, key=pygame.K_ESCAPE, unicode="")
             time.sleep(0.3)
+            m0 = r.mouse
+            move(11, 22)
+            time.sleep(0.2)
+            print("   debug mouse moved:", m0, "->", r.mouse)
             assert r.popup is None
             rect0 = r.rects[0]
             move(rect0[0] + 40, rect0[1] + 40); time.sleep(0.2)  # hover module
@@ -167,6 +175,7 @@ def test_integration_loop():
             post(pygame.QUIT)
             print(f"  integration OK, modules after shelf-add: {n_after_add}")
         except Exception as exc:
+            import traceback; traceback.print_exc()
             errors.append(exc)
 
     th = threading.Thread(target=script, daemon=True)
@@ -174,9 +183,11 @@ def test_integration_loop():
     try:
         r.run()
     except Exception as exc:
+        import traceback; traceback.print_exc()
         errors.append(exc)
     th.join(timeout=10)
     assert not errors, f"integration errors: {errors}"
+
     assert len(r.config.modules) >= 9, f"shelf drop should add at least one module, got {len(r.config.modules)}"
 
 
@@ -267,6 +278,30 @@ def test_clear_reset_glow():
     pygame.quit()
 
 
+def test_playback_callback_and_timer_fmt():
+    import numpy as np, soundfile as sf, tempfile, os
+    from slopsualizer.audio_engine import AudioEngine
+    from slopsualizer.modules.song import fmt_ms
+    assert fmt_ms(65) == "1:05" and fmt_ms(600) == "10:00" and fmt_ms(9) == "0:09"
+    path = os.path.join(tempfile.mkdtemp(), "t.wav")
+    sf.write(path, np.zeros((44100, 2), dtype=np.float32), 44100)
+    eng = AudioEngine(mode="file", path=path)
+    eng._sd = type("SD", (), {"CallbackStop": type("CS", (Exception,), {})})()
+    eng._open_file()
+    eng.samplerate = eng._file.samplerate
+    eng.ring = np.zeros(8192, dtype=np.float32)
+    out = np.zeros((1024, 2), dtype=np.float32)
+    for _ in range(50):
+        try:
+            eng._playback_callback(out, 1024, None, None)
+        except eng._sd.CallbackStop:
+            break
+    assert eng.position == 50 * 1024
+    assert 0 < eng.progress() <= 1.0
+    assert abs(eng.duration() - 1.0) < 0.01
+    assert abs(eng.elapsed_time() - 50 * 1024 / 44100) < 0.01
+    print("  playback callback + progress/timer math OK")
+
 if __name__ == "__main__":
     print("== per-module draw/popup test ==")
     test_every_module_draws_and_has_popup()
@@ -285,23 +320,3 @@ if __name__ == "__main__":
 
 
 
-def test_playback_callback_and_timer_fmt():
-    import numpy as np, soundfile as sf, tempfile, os
-    from slopsualizer.audio_engine import AudioEngine
-    from slopsualizer.modules.song import fmt_ms
-    assert fmt_ms(65) == "1:05" and fmt_ms(600) == "10:00" and fmt_ms(9) == "0:09"
-    path = os.path.join(tempfile.mkdtemp(), "t.wav")
-    sf.write(path, np.zeros((44100, 2), dtype=np.float32), 44100)
-    eng = AudioEngine(mode="file", path=path)
-    eng._sd = type("SD", (), {"CallbackStop": type("CS", (Exception,), {})})()
-    eng._open_file()
-    eng.samplerate = eng._file.samplerate
-    eng.ring = np.zeros(8192, dtype=np.float32)
-    out = np.zeros((1024, 2), dtype=np.float32)
-    for _ in range(50):
-        eng._playback_callback(out, 1024, None, None)
-    assert eng.position == 50 * 1024
-    assert 0 < eng.progress() <= 1.0
-    assert abs(eng.duration() - 1.0) < 0.01
-    assert abs(eng.elapsed_time() - 50 * 1024 / 44100) < 0.01
-    print("  playback callback + progress/timer math OK")

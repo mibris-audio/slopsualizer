@@ -33,16 +33,11 @@ def settings_widgets(renderer, x, y, w):
                             modes.index(audio.get("mode", "mic")), renderer.set_audio_mode))
     widgets.append(TextInput(x, y + 78, col_w, "audio file path", audio.get("path", ""),
                              renderer.set_audio_path))
-    widgets.append(Button(x, y + 132, col_w, 30, "Browse files...",
-                          lambda: setattr(renderer, "browse_open", not renderer.browse_open), accent=True))
-    ly = y + 172
-    if renderer.browse_open:
-        widgets.append(TextInput(x, y + 172, col_w, "browse folder", renderer.browse_folder,
-                                 lambda v: setattr(renderer, "browse_folder", v)))
-        for i, name in enumerate(renderer.audio_files()[:6]):
-            widgets.append(Button(x, y + 216 + i * 34, col_w, 30, name,
-                                  lambda n=name: renderer.select_audio_file(n)))
-        ly = y + 216 + 6 * 34 + 8
+    widgets.append(TextInput(x, y + 132, col_w, "audio folder", renderer.browse_folder,
+                             lambda v: setattr(renderer, "browse_folder", v)))
+    widgets.append(Button(x, y + 186, col_w, 30, "Open in file explorer",
+                          lambda: renderer.open_explorer(renderer.browse_folder), accent=True))
+    ly = y + 226
     widgets.append(Toggle(x, ly, col_w, "loop file", bool(audio.get("loop", False)),
                           renderer.set_audio_loop))
     widgets.append(Slider(x, ly + 40, col_w, "countdown before file (s)", 0, 10,

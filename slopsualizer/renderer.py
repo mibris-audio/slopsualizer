@@ -1,6 +1,7 @@
 import json
 import math
 import os
+import sys
 from types import SimpleNamespace
 
 import pygame
@@ -55,6 +56,8 @@ class Renderer:
         self._popup_key = None
         self.pause_hover = 0.0
         self.audio_status = ""
+        self.drop_status = ""
+        self.drop_status_t = 0.0
         self.browse_open = False
         self.browse_folder = "."
 
@@ -380,8 +383,11 @@ class Renderer:
                             self.apply_window_mode(self.config.data.get("window_mode", "borderless"))
                 elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
                     self._drop(event.pos)
-                elif event.type == getattr(pygame, "DROPFILE", -1):
-                    self.handle_drop(event.file)
+                elif event.type in (getattr(pygame, "DROPFILE", -1), getattr(pygame, "DROPFILES", -1)):
+                    files = getattr(event, "files", None) or [getattr(event, "file", "")]
+                    for f in files:
+                        if f:
+                            self.handle_drop(f)
                 elif event.type == pygame.MOUSEWHEEL:
                     if self.shelf_open and self._shelf_rect().collidepoint(self.mouse):
                         max_scroll = max(0, self._shelf_content_height() - self._shelf_rect().height)
@@ -521,6 +527,21 @@ class Renderer:
         self.config.modules = self.config.data["modules"]
         self.rebuild_modules()
 
+    def open_explorer(self, path=None):
+        import subprocess
+        path = path or os.path.abspath(".")
+        if not os.path.isdir(path):
+            path = os.path.dirname(path) or "."
+        try:
+            if sys.platform.startswith("win"):
+                os.startfile(path)
+            elif sys.platform == "darwin":
+                subprocess.Popen(["open", path])
+            else:
+                subprocess.Popen(["xdg-open", path])
+        except Exception as exc:
+            self.audio_status = f"could not open explorer: {exc}"
+
     def handle_drop(self, path):
         ext = os.path.splitext(path)[1].lower()
         audio_exts = (".mp3", ".wav", ".flac", ".ogg", ".m4a")
@@ -528,15 +549,21 @@ class Renderer:
         if (self.hover_index is not None
                 and self.module_specs[self.hover_index].get("type") == "image"):
             self.module_specs[self.hover_index]["path"] = path
+            self.drop_status = f"image: {os.path.basename(path)}"
+            self.drop_status_t = self._now()
             return
         if ext in audio_exts:
             audio = self.config.data.setdefault("audio", {})
             audio["path"] = path
             audio["mode"] = "file"
+            self.drop_status = f"audio: {os.path.basename(path)}"
+            self.drop_status_t = self._now()
             self._apply_audio()
         elif ext in image_exts:
             self.config.data["background_image"] = path
             self.reload_background()
+            self.drop_status = f"background: {os.path.basename(path)}"
+            self.drop_status_t = self._now()
         elif ext in (".ttf", ".otf"):
             import shutil
             os.makedirs(self.config.fonts_dir, exist_ok=True)
@@ -776,6 +803,10 @@ class Renderer:
             pygame.draw.line(surf, (*col, a), (12, 12), (24, 24), 3)
             pygame.draw.line(surf, (*col, a), (24, 12), (12, 24), 3)
             self.screen.blit(surf, buttons["quit"].topleft)
+        if self.drop_status and self._now() - self.drop_status_t < 3.0:
+            f = self.ui_font(18)
+            t = f.render(self.drop_status, True, self.resolve_color(None, "accent", "accent"))
+            self.screen.blit(t, (16, h - 120))
         if self._corner_resize_zone(self.mouse):
             pygame.draw.polygon(self.screen, self.resolve_color(None, "accent", "accent"),
                                 [(w - 4, h - 20), (w - 4, h - 4), (w - 20, h - 4)])
