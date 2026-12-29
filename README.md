@@ -6,6 +6,19 @@ A minimalist, customizable live music visualizer for music videos, written in Py
 
 The default preset: a centered **Slopsualizer** echo text surrounded by a waveform scope, EQ bars, the file-name display (shows `demo.wav`), VU meter, spectrogram, BPM display (**112 BPM** by default) and a beat pulse. Default audio source is **file playback of the bundled `assets/audio/demo.wav`**.
 
+## Themes
+
+20 color themes, each with its own panel opacity, grid size (16:9, from 16x9 up to 48x27), and — where fitting — a bundled font and shape preset (squircle, circle, sharp, hexagon, triangle, diamond, star): neon-dark, paper-light, mono-sharp, soft-circle, sunset, ocean, amber-retro, forest, rose, **terminal-green** (VT323, sharp, 32x18), **candy-pop** (Bangers, circles, 32x18), **blueprint** (hexagons, 32x18), **ember** (32x18), **grape-soda** (hexagons, 32x18), **paper-mono** (DejaVu Sans Mono, sharp), **cyber-yellow** (Press Start 2P, sharp, 32x18), **mint-paper** (circles, 32x18), **nord** (DotGothic16), **mono-invert** (Major Mono Display, diamonds, 48x27), **ultraviolet** (Silkscreen, stars, 32x18). All themes are contrast-checked for readable text; the settings/module dialogues derive their surfaces from the active theme. Every theme also ships its own **default module preset** (reset via settings > Reset modules); the neon-dark preset is the classic Slopsualizer layout.
+
+Demo renders (generated with `scripts/render_demos.py` from the bundled demo track):
+
+![default neon-dark preset](docs/demo/default_preset.png)
+![terminal-green](docs/demo/terminal-green.png)
+![candy-pop](docs/demo/candy-pop.png)
+![blueprint](docs/demo/blueprint.png)
+![paper-mono](docs/demo/paper-mono.png)
+![ultraviolet](docs/demo/ultraviolet.png)
+
 ## Running
 
 - Double-click **`scripts/run.bat`** (Windows) or **`scripts/run.sh`** — the launcher starts the visualizer **without a console window** (`pythonw`); all terminal output of the last session is kept in **`logs/last_session.log`** for troubleshooting.
@@ -46,7 +59,7 @@ Chosen live in the settings popup (top-right **gear** → audio source) or in `-
 
 ## Modules
 
-Drag modules from the bottom shelf onto the grid (the shelf has a **search bar** and scrolls). 45 modules: **Waveform scope**, **Spectrogram history**, **Song title (file name)**, **Custom text** (BPM-bound effects: pulse / gradient / blink), **EQ bars**, **Spectrum curve**, **Spectrum markers**, **Waveform markers**, **Mirrored scope**, **Radial EQ**, **Dot matrix EQ**, **VU meter**, **Filled scope**, **Spectrum area**, **Waterfall**, **Peak-hold bars**, **Wave history**, **Bass orb**, **BPM (tap / +/-)** (hover for TAP-in-rhythm plus manual −/+ buttons), **Beat blink**, **Beat pulse**, **Beat spinner**, **Beat ring**, **Double ring**, **Orbiting dot**, **Beat flash**, **Metronome**, **Beat dots**, **Bar progress**, **Spinning cross**, **Bouncing shape**, **Strobe flash**, **Scrolling text**, **Wave text**, **Echo text**, **3D EQ bars** (extruded shaded spectrum bars), **3D spectrum ring** (spectrum dots on a slowly rotating ring), **Spinning 3D shape** (rotating wireframe cube/pyramid/octahedron, BPM-synced), **Reactive 3D shape** (a 3D shape — sphere point-cloud or wireframe — whose vertices bulge with the spectrum and pulse on every beat), **Image** (user image; path in popup or drag-and-drop onto it; cover/contain/stretch), **Song progress** (playback bar), **Song timer** (`m:ss/m:ss` text), **Song timer (dots)** (dot-matrix, elapsed only), **Clock (text)** and **Clock (dots)** (wall clock, text / dot-matrix). All beat-flavored modules follow the global BPM and freeze when paused.
+Drag modules from the bottom shelf onto the grid (the shelf has a **search bar** and scrolls). 45 modules: **Waveform scope**, **Spectrogram history**, **Song title (file name)**, **Custom text** (BPM-bound effects: pulse / gradient / blink), **EQ bars**, **Spectrum curve**, **Spectrum markers**, **Waveform markers**, **Mirrored scope**, **Radial EQ**, **Dot matrix EQ**, **VU meter**, **Filled scope**, **Spectrum area**, **Waterfall**, **Peak-hold bars**, **Wave history**, **Bass orb**, **BPM (tap / +/-)** (hover for TAP-in-rhythm plus manual −/+ buttons), **Beat blink**, **Beat pulse**, **Beat spinner**, **Beat ring**, **Double ring**, **Orbiting dot**, **Beat flash**, **Metronome**, **Beat dots**, **Bar progress**, **Spinning cross**, **Bouncing shape**, **Strobe flash**, **Scrolling text**, **Wave text**, **Echo text**, **3D EQ bars** (extruded shaded spectrum bars), **3D spectrum ring** (spectrum dots on a slowly rotating ring), **Spinning 3D shape** (rotating wireframe cube/pyramid/octahedron, BPM-synced), **Reactive 3D shape** (a 3D shape — sphere point-cloud or wireframe — whose vertices bulge with the spectrum and pulse on every beat), **Image** (user image; path in popup or drag-and-drop onto it; cover/contain/stretch), **Song progress** (playback bar), **Song timer** (`m:ss/m:ss` text), **Song timer (dots)** (dot-matrix, elapsed only), **Clock (text)** and **Clock (dots)** (wall clock, text / dot-matrix), **Separator line** (static gradient line, horizontal/vertical). All beat-flavored modules follow the global BPM and freeze when paused.
 
 Per-module popup (hover a module → small button at its top-right): colors, all type-specific options, bold/italic and font size on text modules, **panel alpha** (box transparency), **shape** (theme / squircle / circle / sharp) on shape modules, remove.
 
@@ -66,7 +79,7 @@ The display stays clean until you hover:
 
 ## Fonts
 
-Drop `.ttf`/`.otf` files into **`assets/fonts/`** (path editable in config and settings); pick the module font in settings via the **module font** dropdown (default: DejaVu Sans Mono; VT323 / Press Start 2P / Bangers included) or pin it via `theme_overrides.font`. Bundled free fonts (SIL OFL / permissive licenses, see the `*-LICENSE.txt` / `*-OFL.txt` files): **DejaVu Sans Mono** (all UI text, 4 styles) plus **VT323**, **Press Start 2P** and **Bangers** for text modules.
+Drop `.ttf`/`.otf` files into **`assets/fonts/`** (path editable in config and settings); pick the module font in settings via the **module font** dropdown (default: DejaVu Sans Mono; VT323 / Press Start 2P / Bangers included) or pin it via `theme_overrides.font`. Bundled free fonts (SIL OFL, see the `*-OFL.txt` files): **DejaVu Sans Mono** (UI text, 4 styles), **VT323**, **Press Start 2P**, **Bangers**, **Silkscreen**, **DotGothic16**, **Major Mono Display** — usable per theme or per text module.
 
 ## Config file reference
 

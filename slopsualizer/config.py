@@ -2,6 +2,7 @@ import copy
 import json
 import os
 
+from .presets import preset_for
 from .theme import Theme, get_theme
 
 DEFAULT_CONFIG = {
@@ -143,12 +144,16 @@ class Config:
             if hasattr(theme, key):
                 setattr(theme, key, value)
         self.theme: Theme = theme
-        self.shape_theme = data.get("shape_theme", "squircle")
+        self.shape_theme = data.get("shape_theme", theme.shape or "squircle")
         self.window = data.get("window", DEFAULT_CONFIG["window"])
         self.background_image = data.get("background_image", "")
         self.fonts_dir = data.get("fonts_dir", "assets/fonts")
-        self.grid = data.get("grid", DEFAULT_CONFIG["grid"])
-        self.modules = data.get("modules", DEFAULT_CONFIG["modules"])
+        if "grid" in data:
+            self.grid = data["grid"]
+        else:
+            self.grid = {"cols": theme.grid[0], "rows": theme.grid[1], "gap": 4, "margin": 48}
+            data["grid"] = dict(self.grid)
+        self.modules = data.get("modules") or preset_for(theme_name)
         self.overrides = data.get("overrides", DEFAULT_CONFIG["overrides"])
 
     def resolve_color(self, value, fallback="#ffffff"):

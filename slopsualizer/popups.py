@@ -18,7 +18,8 @@ STR_FIELDS = {"align": ["center", "left", "right"],
               "shape": ["theme", "squircle", "circle", "sharp", "hexagon", "triangle", "diamond", "star", "cube"],
               "shape3d": ["cube", "sphere", "pyramid", "octahedron"],
               "fit": ["cover", "contain", "stretch"],
-              "effect": ["none", "pulse", "gradient", "blink"]}
+              "effect": ["none", "pulse", "gradient", "blink"],
+              "orientation": ["horizontal", "vertical"]}
 TEXT_FIELDS = {"text", "path"}
 
 
@@ -112,9 +113,9 @@ def settings_widgets(renderer, x, y, w):
         widgets.append(ColorInput(rx, y + 402 + i * 50, col_w, f"theme: {key}", current,
                                   lambda v, k=key: ov.__setitem__(k, v)))
     grid = data.setdefault("grid", {"cols": 2, "rows": 2, "gap": 16, "margin": 48})
-    widgets.append(Slider(rx, y + 402 + 5 * 50, col_w, "grid columns", 1, 16, grid["cols"],
+    widgets.append(Slider(rx, y + 402 + 5 * 50, col_w, "grid columns (16:9)", 16, 48, grid["cols"],
                           lambda v: renderer.set_grid("cols", v)))
-    widgets.append(Slider(rx, y + 402 + 5 * 50 + 48, col_w, "grid rows", 1, 9, grid["rows"],
+    widgets.append(Slider(rx, y + 402 + 5 * 50 + 48, col_w, "grid rows (16:9)", 9, 27, grid["rows"],
                           lambda v: renderer.set_grid("rows", v)))
     by = y + 402 + 5 * 50 + 96 + 8
     third = (col_w - 16) // 3

@@ -56,6 +56,7 @@ class Renderer:
         self._popup_key = None
         self.pause_hover = 0.0
         self.stop_hover = 0.0
+        self.mouse_inside = True
         self.loop_hover = 0.0
         self.mini_hover = 0.0
         self.audio_status = ""
@@ -86,8 +87,17 @@ class Renderer:
         self.engine.sensitivity = float(value)
 
     def set_grid(self, key, value):
-        self.config.grid[key] = int(value)
-        self.config.data["grid"][key] = int(value)
+        g = self.config.data.setdefault("grid", {})
+        if key == "cols":
+            cols = max(16, min(48, int(value)))
+            rows = max(9, min(27, round(cols * 9 / 16)))
+            g["cols"], g["rows"] = cols, rows
+            self.config.grid["cols"], self.config.grid["rows"] = cols, rows
+        else:
+            rows = max(9, min(27, int(value)))
+            cols = max(16, min(48, round(rows * 16 / 9)))
+            g["rows"], g["cols"] = rows, cols
+            self.config.grid["rows"], self.config.grid["cols"] = rows, cols
         if self.config.data.get("auto_fit", True):
             self.fit_modules()
         self.rebuild_modules()
@@ -212,6 +222,15 @@ class Renderer:
                 setattr(theme, k, v)
         self.config.theme = theme
         self.fonts.clear()
+        if theme.shape:
+            self.set_shape_theme(theme.shape)
+        if theme.grid:
+            g = self.config.data.setdefault("grid", {})
+            g["cols"], g["rows"] = theme.grid
+            self.config.grid["cols"], self.config.grid["rows"] = theme.grid
+            if self.config.data.get("auto_fit", True):
+                self.fit_modules()
+            self.rebuild_modules()
 
     def font_options(self):
         names = sorted(os.path.basename(f) for f in getattr(self, "font_files", []))
@@ -408,6 +427,10 @@ class Renderer:
                                          "grab": (pos[0] - event.pos[0], pos[1] - event.pos[1])}
                         else:
                             self._module_press(event.pos)
+                elif event.type == getattr(pygame, "WINDOWLEAVE", -99):
+                    self.mouse_inside = False
+                elif event.type in (getattr(pygame, "WINDOWENTER", -98), pygame.MOUSEMOTION):
+                    self.mouse_inside = True
                 elif event.type == pygame.MOUSEMOTION:
                     if self.drag and self.drag.get("kind") == "winmove":
                         g = self.drag["grab"]
@@ -577,9 +600,8 @@ class Renderer:
         self.rebuild_modules()
 
     def reset_preset(self):
-        import copy
-        from .config import DEFAULT_CONFIG
-        self.config.data["modules"] = copy.deepcopy(DEFAULT_CONFIG["modules"])
+        from .presets import preset_for
+        self.config.data["modules"] = preset_for(self.config.data.get("theme", "neon-dark"))
         self.config.modules = self.config.data["modules"]
         self.rebuild_modules()
 
@@ -756,8 +778,8 @@ class Renderer:
         w, h = self.screen.get_size()
         f = self.ui_font(17)
         items = []
-        x, y = 20, 58
-        row_h = 66
+        x, y = 20, 80
+        row_h = 70
         q = self.shelf_query.strip().lower()
         for mtype in REGISTRY:
             label = LABELS.get(mtype, mtype)
@@ -770,7 +792,7 @@ class Renderer:
                 y += row_h
             items.append((mtype, pygame.Rect(x, y, bw, 56)))
             x += bw + 14
-        shelf_h = min(h - 110, y - 58 + 56 + 18)
+        shelf_h = min(h - 110, y - 80 + 56 + 24)
         return items, shelf_h
 
     def _shelf_abs_items(self):
@@ -800,7 +822,7 @@ class Renderer:
 
     def _draw_hud(self, ctx):
         w, h = self.screen.get_size()
-        if self.popup is None and not (self.shelf_open and self._shelf_rect().collidepoint(self.mouse)):
+        if self.popup is None and getattr(self, "mouse_inside", True) and not (self.shelf_open and self._shelf_rect().collidepoint(self.mouse)):
             col, row = self.cell_at(*self.mouse)
             cr = pygame.Rect(self.cell_rect(col, row))
             glow = pygame.Surface((cr.width, cr.height), pygame.SRCALPHA)
@@ -831,7 +853,7 @@ class Renderer:
             f0 = self.ui_font(18)
             x = f0.render("x", True, self.resolve_color(None, "background", "#000000"))
             self.screen.blit(x, (cr.centerx - x.get_width() // 2, cr.centery - x.get_height() // 2))
-            self.shelf_search.rect = pygame.Rect(16, r.top + 10, 240, 30)
+            self.shelf_search.rect = pygame.Rect(16, r.top + 14, 260, 34)
             colors = {"panel2": self.resolve_color(None, "panel", "panel"),
                       "text": self.resolve_color(None, "text", "text"),
                       "muted": (154, 154, 173), "accent": self.resolve_color(None, "accent", "accent")}
@@ -992,7 +1014,10 @@ class Renderer:
             my = 52
             accent = self.resolve_color(None, "accent", "accent")
             text = self.resolve_color(None, "text", "text")
-            pygame.draw.rect(self.screen, (24, 24, 32), (mx, my, mw, mh), border_radius=12)
+            panel_c = self.resolve_color(None, "panel", "panel")
+            text_c = self.resolve_color(None, "text", "text")
+            panel2_c = tuple(int(panel_c[i] + (text_c[i] - panel_c[i]) * 0.16) for i in range(3))
+            pygame.draw.rect(self.screen, panel_c, (mx, my, mw, mh), border_radius=12)
             pygame.draw.rect(self.screen, accent, (mx, my, mw, mh), width=1, border_radius=12)
             f = self.ui_font(15)
             t = f.render("countdown before play", True, text)
@@ -1003,7 +1028,7 @@ class Renderer:
                 r = pygame.Rect(mx + 12, my + 34 + i * 34, mw - 24, 28)
                 self._cd_rects[str(secs)] = r
                 hov = r.collidepoint(self.mouse)
-                pygame.draw.rect(self.screen, accent if secs == cur else (38, 38, 50),
+                pygame.draw.rect(self.screen, accent if secs == cur else panel2_c,
                                  r, border_radius=8)
                 if hov:
                     pygame.draw.rect(self.screen, accent, r, width=1, border_radius=8)
@@ -1017,10 +1042,14 @@ class Renderer:
         pw = 620
         ph = min(h - 40, 920)
         px, py = (w - pw) // 2, (h - ph) // 2
+        panel_c = self.resolve_color(None, "panel", "panel")
+        text_c = self.resolve_color(None, "text", "text")
+        def _blend(a, b, t):
+            return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
         colors = {
-            "bg": (24, 24, 32), "panel": (24, 24, 32), "panel2": (38, 38, 50),
-            "text": self.resolve_color(None, "text", "text"),
-            "muted": (154, 154, 173), "accent": self.resolve_color(None, "accent", "accent"),
+            "bg": panel_c, "panel": panel_c, "panel2": _blend(panel_c, text_c, 0.16),
+            "text": text_c, "muted": _blend(text_c, panel_c, 0.45),
+            "accent": self.resolve_color(None, "accent", "accent"),
         }
         pygame.draw.rect(self.screen, colors["panel2"], (px, py, pw, ph), border_radius=16)
         pygame.draw.rect(self.screen, colors["accent"], (px, py, pw, ph), width=1, border_radius=16)
