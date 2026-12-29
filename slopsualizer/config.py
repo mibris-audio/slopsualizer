@@ -12,7 +12,7 @@ DEFAULT_CONFIG = {
     "theme": "neon-dark",
     "shape_theme": "squircle",
     "theme_overrides": {},
-    "overrides": {"main": "", "all_modules": ""},
+    "overrides": {"main": "", "all_modules": "", "panel_alpha": "", "panel_alpha_on": False},
     "audio": {"mode": "system", "path": "", "loop": False, "device": None, "countdown": 0},
     "background_image": "",
     "fonts_dir": "assets/fonts",

@@ -40,7 +40,7 @@ def main():
     s = engine.get_spectrum(64)
     assert s.shape == (64,) and s.max() > 0, "spectrum should peak at 440 Hz"
     peak_bin = int(np.argmax(s))
-    assert 2 <= peak_bin <= 20, f"expected low-frequency peak, got bin {peak_bin}"
+    assert 5 < peak_bin < 60, f"440Hz should land mid-spectrum with log bins, got bin {peak_bin}"
     engine.stop()
     os.unlink(tmp.name)
 
@@ -254,10 +254,9 @@ def main():
     from slopsualizer.popups import settings_widgets, module_widgets
     ws = settings_widgets(r, 20, 50, 440)
     assert len(ws) >= 10
-    r.browse_open = True
     ws = settings_widgets(r, 20, 50, 440)
-    assert len(ws) >= 11, "file browser submenu should add widgets"
-    r.browse_open = False
+    labels = [getattr(w, "label", "") for w in ws]
+    assert any("explorer" in l for l in labels), "settings should offer opening the OS file explorer"
     assert "audio" in r.config.data and r.config.data["audio"]["mode"] == "system"
     r.config.data["audio"]["path"] = ""
     from slopsualizer.audio_engine import engine_from_config
@@ -314,7 +313,7 @@ def main():
     _t.sleep(0.05)
     assert r.runtime.beat_phase() == p1, "beat must freeze while paused"
     r.runtime.set_paused(False)
-    assert "tapper" in REG2
+    assert "tapper" not in REG2 and "bpm" in REG2
     r.shelf_scroll = 9999
     items, sh = r._shelf_metrics()
     r.shelf_scroll = 0
