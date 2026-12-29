@@ -97,8 +97,12 @@ class AudioEngine:
             except Exception:
                 pass
         self._start_time = time.time()
-        if hasattr(self, "ring") and self.ring is not None:
-            self.ring[:] = 0
+        with self.lock:
+            if getattr(self, "ring", None) is not None:
+                self.ring[:] = 0
+            self.ring_pos = 0
+            self._spec_cache = None
+            self._wave_cache = None
 
     def set_paused(self, paused):
         self.paused = paused

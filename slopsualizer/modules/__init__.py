@@ -133,6 +133,27 @@ LABELS = {
 TEXT_MODULE_TYPES = {"bpm", "input", "label", "song_timer", "clock_text",
                      "marquee", "wave_text", "echo_text", "tapper"}
 
+CATEGORY_ORDER = ["Scopes", "Spectrum & EQ", "3D", "Beat & BPM", "Text", "Song & Clock", "Utility"]
+
+CATEGORIES = {
+    "oscilloscope": "Scopes", "mirror_scope": "Scopes", "area_scope": "Scopes",
+    "wave_history": "Scopes",
+    "bars": "Spectrum & EQ", "spectrum_line": "Spectrum & EQ", "spectrum_dots": "Spectrum & EQ",
+    "wave_dots": "Spectrum & EQ", "radial_bars": "Spectrum & EQ", "matrix_dots": "Spectrum & EQ",
+    "vu": "Spectrum & EQ", "spectrogram": "Spectrum & EQ", "waterfall": "Spectrum & EQ",
+    "peak_bars": "Spectrum & EQ", "bass_orb": "Spectrum & EQ", "spectrum_area": "Spectrum & EQ",
+    "eq_3d": "3D", "spectrum_ring": "3D", "spin3d": "3D", "react3d": "3D",
+    "bpm": "Beat & BPM", "blink": "Beat & BPM", "pulse": "Beat & BPM", "spin": "Beat & BPM",
+    "ring": "Beat & BPM", "double_ring": "Beat & BPM", "orbit": "Beat & BPM",
+    "beat_flash": "Beat & BPM", "metronome": "Beat & BPM", "beat_dots": "Beat & BPM",
+    "bar_progress": "Beat & BPM", "spin_cross": "Beat & BPM", "bounce": "Beat & BPM",
+    "strobe": "Beat & BPM",
+    "input": "Text", "label": "Text", "marquee": "Text", "wave_text": "Text", "echo_text": "Text",
+    "song_progress": "Song & Clock", "song_timer": "Song & Clock", "song_dots": "Song & Clock",
+    "clock_text": "Song & Clock", "clock_dots": "Song & Clock",
+    "image": "Utility", "separator": "Utility", "panel": "Utility",
+}
+
 
 def default_spec(mtype):
     base = {"type": mtype, "cell": {"col": 0, "row": 0, "col_span": 1, "row_span": 1},

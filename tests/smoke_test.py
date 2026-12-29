@@ -209,8 +209,8 @@ def main():
     fc = r.free_cell()
     assert isinstance(fc, tuple) and len(fc) == 2
     items, shelf_h = r._shelf_metrics()
-    assert len(items) == len(REG2)
-    widths = [ir.width for _, ir in items]
+    assert len([e for e in items if e[0] == "item"]) == len(REG2)
+    widths = [e[2].width for e in items if e[0] == "item"]
     assert len(set(widths)) > 1, "shelf boxes should be dynamic per label width"
     abs_items = r._shelf_abs_items()
     shelf_top = r._shelf_rect().top
