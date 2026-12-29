@@ -9,7 +9,7 @@ import pygame
 from .anim import ease_out_back, ease_out_cubic, stagger_progress
 from .config import Config
 from .layout import compute_rects
-from .modules import REGISTRY, LABELS, default_spec
+from .modules import REGISTRY, LABELS, CATEGORIES, CATEGORY_ORDER, default_spec
 from .popups import settings_widgets, module_widgets
 from .runtime import RuntimeState
 
@@ -777,34 +777,52 @@ class Renderer:
     def _shelf_metrics(self):
         w, h = self.screen.get_size()
         f = self.ui_font(17)
-        items = []
+        hf = self.ui_font(15)
+        entries = []  # ("header", label, Rect) or ("item", mtype, Rect)
         x, y = 20, 80
         row_h = 70
         q = self.shelf_query.strip().lower()
-        for mtype in REGISTRY:
-            label = LABELS.get(mtype, mtype)
-            if q and q not in label.lower() and q not in mtype:
+        for cat in CATEGORY_ORDER:
+            cat_types = [t for t in REGISTRY if CATEGORIES.get(t, "Utility") == cat]
+            cat_types = [t for t in cat_types
+                         if not q or q in LABELS.get(t, t).lower() or q in t]
+            if not cat_types:
                 continue
-            tw = f.render(label, True, (255, 255, 255)).get_width()
-            bw = max(120, tw + 40)
-            if x > 20 and x + bw > w - 70:
-                x = 20
-                y += row_h
-            items.append((mtype, pygame.Rect(x, y, bw, 56)))
-            x += bw + 14
-        shelf_h = min(h - 110, y - 80 + 56 + 24)
-        return items, shelf_h
+            if y > 80:
+                y += 10
+            entries.append(("header", cat, pygame.Rect(x, y, 200, 22)))
+            y += 30
+            x = 20
+            for mtype in cat_types:
+                label = LABELS.get(mtype, mtype)
+                tw = f.render(label, True, (255, 255, 255)).get_width()
+                bw = max(120, tw + 40)
+                if x > 20 and x + bw > w - 70:
+                    x = 20
+                    y += row_h
+                entries.append(("item", mtype, pygame.Rect(x, y, bw, 56)))
+                x += bw + 14
+            y += row_h
+        shelf_h = min(h - 110, y - 80 + 24)
+        return entries, shelf_h
 
     def _shelf_abs_items(self):
-        items, _ = self._shelf_metrics()
+        entries, _ = self._shelf_metrics()
         top = self._shelf_rect().top - self.shelf_scroll
-        return [(mtype, pygame.Rect(r.x, r.y + top, r.width, r.height)) for mtype, r in items]
+        return [(mtype, pygame.Rect(r.x, r.y + top, r.width, r.height))
+                for kind, mtype, r in entries if kind == "item"]
+
+    def _shelf_abs_entries(self):
+        entries, _ = self._shelf_metrics()
+        top = self._shelf_rect().top - self.shelf_scroll
+        return [(kind, label, pygame.Rect(r.x, r.y + top, r.width, r.height))
+                for kind, label, r in entries]
 
     def _shelf_content_height(self):
-        items, shelf_h = self._shelf_metrics()
-        if not items:
+        entries, shelf_h = self._shelf_metrics()
+        if not entries:
             return shelf_h
-        return items[-1][1].bottom + 18
+        return entries[-1][2].bottom + 18
 
     def _shelf_rect(self):
         w, h = self.screen.get_size()
@@ -859,11 +877,24 @@ class Renderer:
                       "muted": (154, 154, 173), "accent": self.resolve_color(None, "accent", "accent")}
             self.shelf_search.draw(self.screen, None, colors)
             f = self.ui_font(17)
-            for mtype, ir in self._shelf_abs_items():
-                pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"), ir, width=1, border_radius=10)
-                label = LABELS.get(mtype, mtype)
-                t = f.render(label, True, self.resolve_color(None, "text", "text"))
-                self.screen.blit(t, (ir.centerx - t.get_width() // 2, ir.centery - t.get_height() // 2))
+            hf = self.ui_font(15)
+            dragging_new = self.drag is not None and self.drag.get("kind") == "new"
+            for kind, label, ir in self._shelf_abs_entries():
+                if kind == "header":
+                    t = hf.render(label.upper(), True, self.resolve_color(None, "accent", "accent"))
+                    self.screen.blit(t, (ir.x, ir.y))
+                    continue
+                if dragging_new:
+                    item_surf = pygame.Surface(ir.size, pygame.SRCALPHA)
+                    pygame.draw.rect(item_surf, (*self.resolve_color(None, "accent", "accent"), 90),
+                                     item_surf.get_rect(), width=1, border_radius=10)
+                    t = f.render(LABELS.get(label, label), True, (*self.resolve_color(None, "text", "text"), 110))
+                    item_surf.blit(t, (ir.width / 2 - t.get_width() // 2, ir.height / 2 - t.get_height() // 2))
+                    self.screen.blit(item_surf, ir.topleft)
+                else:
+                    pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"), ir, width=1, border_radius=10)
+                    t = f.render(LABELS.get(label, label), True, self.resolve_color(None, "text", "text"))
+                    self.screen.blit(t, (ir.centerx - t.get_width() // 2, ir.centery - t.get_height() // 2))
         buttons = self._top_buttons()
         self.gear_hover += ((1.0 if buttons["gear"].inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.gear_hover) * 0.25
         self.quit_hover += ((1.0 if buttons["quit"].inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.quit_hover) * 0.25
@@ -947,6 +978,8 @@ class Renderer:
                                 [(w - 4, h - 20), (w - 4, h - 4), (w - 20, h - 4)])
         if self.hover_index is not None and self.popup is None:
             rect = self.rects[self.hover_index]
+            pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"),
+                             pygame.Rect(rect), width=2, border_radius=10)
             for cn, (cx, cy) in {"tl": (rect[0], rect[1]), "tr": (rect[0] + rect[2], rect[1]),
                                  "bl": (rect[0], rect[1] + rect[3]), "br": (rect[0] + rect[2], rect[1] + rect[3])}.items():
                 active = self._resize_corner(rect, self.mouse) == cn

@@ -594,6 +594,9 @@ def test_stop_while_paused_and_module_reset():
     r._stop_all()
     assert rt.paused, "stop while paused must keep everything paused"
     assert eng.paused and eng.position == 0
+    assert eng._spec_cache is None and eng._wave_cache is None and eng.ring_pos == 0, \
+        "stop must clear spectrum/wave caches so modules reset to idle"
+    assert eng.ring is None or not eng.ring.any()
     assert rt.beat_phase() < 0.05, "beat clock must restart at ~0 so play resumes in sync"
     assert len(mod.history) == 0, "stop must reset module state to idle"
     # unpause -> beat phase still starts from ~0
@@ -642,8 +645,13 @@ def test_ui_polish_batch():
     r.mouse_inside = False
     r._draw_hud(SimpleNamespace_ctx(cfg, eng, rt, resolver))  # must not crash / draws nothing extra
     # shelf search bar has clearance above first item
-    items, sh = r._shelf_metrics()
-    assert items[0][1].top >= 80, "search bar needs more padding above shelf items"
+    entries, sh = r._shelf_metrics()
+    first_item = next(e for e in entries if e[0] == "item")
+    assert first_item[2].top >= 80, "search bar needs more padding above shelf items"
+    headers = [e[1] for e in entries if e[0] == "header"]
+    assert "Spectrum & EQ" in headers and "Beat & BPM" in headers, "shelf must show category headers"
+    from slopsualizer.modules import CATEGORIES, REGISTRY
+    assert set(CATEGORIES) == set(REGISTRY), "every module must be categorized"
     # blinking cursor draws when focused
     from slopsualizer.gui.widgets import TextInput
     ti = TextInput(10, 10, 200, "lbl", "abc", lambda v: None)
