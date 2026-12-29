@@ -21,6 +21,8 @@ Demo renders (generated with `scripts/render_demos.py` from the bundled demo tra
 
 ## Running
 
+The visualizer starts **paused** — press play (or space) to start the music. The title module shows the current input live: file name in file mode, "system output" / "microphone" for the live inputs.
+
 - Double-click **`scripts/run.bat`** (Windows) or **`scripts/run.sh`** — the launcher starts the visualizer **without a console window** (`pythonw`); all terminal output of the last session is kept in **`logs/last_session.log`** for troubleshooting.
 
 ## Quick start (no terminal needed)
