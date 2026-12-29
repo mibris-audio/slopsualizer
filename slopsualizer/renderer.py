@@ -1202,8 +1202,11 @@ class Renderer:
             self.screen.blit(t, (self.mouse[0] + 14, self.mouse[1] + 10))
 
     def _draw_popup(self, ctx):
+        popup = self.popup
+        if popup is None:
+            return
         w, h = self.screen.get_size()
-        if self.popup.get("kind") == "countdown":
+        if popup.get("kind") == "countdown":
             self.popup_widgets = []
             mw, mh = 180, 4 * 34 + 44
             mx = max(8, w - 272 - mw + 36)
@@ -1250,19 +1253,19 @@ class Renderer:
         pygame.draw.rect(self.screen, colors["panel2"], (px, py, pw, ph), border_radius=16)
         pygame.draw.rect(self.screen, colors["accent"], (px, py, pw, ph), width=1, border_radius=16)
         f = self.ui_font(24)
-        title = "Settings" if self.popup["kind"] == "settings" else "Module: " + LABELS.get(self.popup["spec"]["type"], "")
+        title = "Settings" if popup["kind"] == "settings" else "Module: " + LABELS.get(popup["spec"]["type"], "")
         self.screen.blit(f.render(title, True, colors["text"]), (px + 20, py + 14))
         close = pygame.Rect(px + pw - 36, py + 12, 26, 26)
         pygame.draw.rect(self.screen, colors["accent"], close, border_radius=6)
         t = f.render("x", True, colors["bg"])
         self.screen.blit(t, (close.centerx - t.get_width() // 2, close.centery - t.get_height() // 2))
         self.popup_close_rect = close
-        if self.popup["kind"] == "settings":
+        if popup["kind"] == "settings":
             new_widgets = settings_widgets(self, px + 20, py + 50, pw - 40)
         else:
-            new_widgets = module_widgets(self, px + 20, py + 50, pw - 40, self.popup["spec"])
+            new_widgets = module_widgets(self, px + 20, py + 50, pw - 40, popup["spec"])
         from .widgets import transfer_state
-        key = ("settings",) if self.popup["kind"] == "settings" else ("module", id(self.popup["spec"]))
+        key = ("settings",) if popup["kind"] == "settings" else ("module", id(popup["spec"]))
         if key != self._popup_key:
             self.popup_widgets = []
             self._popup_key = key

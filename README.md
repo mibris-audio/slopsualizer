@@ -83,4 +83,4 @@ Copy `config.default.json` to `config.json` and edit: `theme`, `shape_theme`, `w
 
 - `SoundcardRuntimeWarning: data discontinuity` (Windows): harmless dropped audio block under heavy load.
 - No desktop audio: see the per-OS notes under [Audio sources](#audio-sources).
-- Session log for debugging: `logs/last_session.log`.
+- `run.bat` exits instantly: check `logs/launch_error.txt` (startup tracebacks and dependency errors are written there) and `logs/last_session.log` (session output). Run `scripts/install.bat` once first.
