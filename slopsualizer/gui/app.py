@@ -334,7 +334,7 @@ class GuiApp:
         ctx = type("Ctx", (), {"config": cfg, "engine": self.engine, "title_text": "preview",
                                "runtime": runtime, "hud_buttons": [], "cell_rect": lambda c, r: (0, 0, 100, 100),
                                "resolve_color": staticmethod(resolver),
-                               "get_font": staticmethod(lambda size, bold=False, italic=False: pygame.font.Font(None, max(10, size // 4)))})()
+                               "get_font": staticmethod(lambda size, bold=False, italic=False, font_name="": pygame.font.Font(None, max(10, size // 4)))})()
         while len(self._pv_cache) < len(rects):
             spec = grid["_modules"][len(self._pv_cache)]
             self._pv_cache.append(REGISTRY[spec["type"]](spec))
