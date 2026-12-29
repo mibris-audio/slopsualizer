@@ -55,7 +55,7 @@ Everything appears only on hover, keeping the recording clean:
 
 ## Audio sources
 
-Switch live in settings (**gear** → Audio source): **`file`** (plays an audio file — pick it from the audio-folder dropdown, drop files into `assets/audio/`), **`system`** (captures what your computer plays: Windows via WASAPI loopback, macOS via [BlackHole](https://existential.audio/blackhole/), Linux via the PulseAudio/PipeWire monitor), **`mic`** (microphone). The title module always shows the current input (file name / "system output" / "microphone").
+Switch live in settings (**gear** → Audio source): **`file`** (plays an audio file — pick it from the audio-folder dropdown, drop files into `assets/audio/`), **`system`** (captures what your computer plays: Windows via WASAPI loopback, macOS via [BlackHole](https://existential.audio/blackhole/), Linux via the PulseAudio/PipeWire monitor), **`mic`** (microphone). The title module always shows the current input: the file name in file mode, **live input** for system/mic.
 
 ## Modules
 
@@ -71,7 +71,7 @@ Drop `.ttf`/`.otf` files into **`assets/fonts/`**; pick a global font in setting
 
 ## Settings popup
 
-Gear button → sections **Audio** (source, file, folder + Open in explorer/Refresh, device, loop, countdown), **Playback & device** (sensitivity), **Window, grid & panels** (window mode, resolution, overlap refusal, panel alpha override), **Saved configurations** (name + Save; Load / Set default / Delete — saved states include the full module layout, theme, grid and the current BPM, but *not* the selected input method; a configuration marked as default is loaded automatically at startup), **Theme** (color theme, shape theme, font, fonts folder, background image), **Color overrides** (main > all modules > per-theme colors), **Grid size**, and **Save config / Reset modules / Close**.
+Gear button → the menu **scrolls** (mouse wheel over it) and every section is a **collapsible submenu** (click its header): **Audio** (source, file, folder + Open in explorer/Refresh, device, loop, countdown), **Playback & device** (sensitivity), **Window, grid & panels** (window mode, resolution, overlap refusal, panel alpha override), **Saved configurations** (name + Save; Load / Set default / Delete — saved states include the full module layout, theme, grid and the current BPM, but *not* the selected input method; a default one loads automatically at startup), **Theme** (color theme, shape theme, font, fonts folder, background image), **Color overrides** (main > all modules > per-theme colors), **Grid size**, and **Save config / Reset modules / Close**.
 
 Saved configurations live as JSON files in **`saves/`** and the default marker is `default_save` in `config.json`.
 

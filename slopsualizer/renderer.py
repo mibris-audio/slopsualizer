@@ -41,6 +41,8 @@ class Renderer:
         self.drag = None
         self.popup = None
         self.popup_widgets = []
+        self.settings_scroll = 0
+        self._folded = set()
         self.popup_close_rect = None
         self.hud_buttons = []
         self.gear_hover = 0.0
@@ -530,7 +532,12 @@ class Renderer:
                         if f:
                             self.handle_drop(f)
                 elif event.type == pygame.MOUSEWHEEL:
-                    if self.shelf_open and self._shelf_rect().collidepoint(self.mouse):
+                    pr = getattr(self, "_popup_rect", None)
+                    if (self.popup is not None and self.popup.get("kind") == "settings"
+                            and pr is not None and pr.collidepoint(event.pos)):
+                        mx = getattr(self, "_settings_max_scroll", 0)
+                        self.settings_scroll = max(0, min(mx, getattr(self, "settings_scroll", 0) - event.y * 36))
+                    elif self.shelf_open and self._shelf_rect().collidepoint(self.mouse):
                         max_scroll = max(0, self._shelf_content_height() - self._shelf_rect().height)
                         self.shelf_scroll = max(0, min(max_scroll, self.shelf_scroll - event.y * 36))
                 elif event.type == pygame.VIDEORESIZE or event.type == getattr(pygame, "WINDOWRESIZED", -1):
@@ -1260,8 +1267,10 @@ class Renderer:
         t = f.render("x", True, colors["bg"])
         self.screen.blit(t, (close.centerx - t.get_width() // 2, close.centery - t.get_height() // 2))
         self.popup_close_rect = close
+        self._popup_rect = pygame.Rect(px, py, pw, ph)
+        scroll = getattr(self, "settings_scroll", 0) if popup["kind"] == "settings" else 0
         if popup["kind"] == "settings":
-            new_widgets = settings_widgets(self, px + 20, py + 50, pw - 40)
+            new_widgets = settings_widgets(self, px + 20, py + 50 - scroll, pw - 40)
         else:
             new_widgets = module_widgets(self, px + 20, py + 50, pw - 40, popup["spec"])
         from .widgets import transfer_state
@@ -1271,10 +1280,25 @@ class Renderer:
             self._popup_key = key
         transfer_state(self.popup_widgets, new_widgets)
         self.popup_widgets = new_widgets
+        if popup["kind"] == "settings" and new_widgets:
+            content_h = max(w.rect.bottom for w in new_widgets) - (py + 50)
+            self._settings_max_scroll = max(0, content_h - (ph - 80))
+            self.settings_scroll = max(0, min(getattr(self, "settings_scroll", 0),
+                                             self._settings_max_scroll))
+        inner = pygame.Rect(px + 8, py + 44, pw - 16, ph - 56)
+        self.screen.set_clip(inner)
         for widget in self.popup_widgets:
             if not getattr(widget, "open", False):
                 widget.update(1 / 60, self.mouse)
                 widget.draw(self.screen, None, colors)
+        self.screen.set_clip(None)
         for widget in self.popup_widgets:
             if getattr(widget, "open", False):
                 widget.draw(self.screen, None, colors)
+        # scrollbar indicator
+        if popup["kind"] == "settings" and getattr(self, "_settings_max_scroll", 0) > 0:
+            track = pygame.Rect(px + pw - 10, py + 48, 4, ph - 60)
+            pygame.draw.rect(self.screen, colors["panel2"], track, border_radius=2)
+            th = max(20, track.height * (ph - 80) / (self._settings_max_scroll + ph - 80))
+            ty = track.y + (track.height - th) * (self.settings_scroll / self._settings_max_scroll)
+            pygame.draw.rect(self.screen, colors["accent"], pygame.Rect(track.x, int(ty), 4, int(th)), border_radius=2)

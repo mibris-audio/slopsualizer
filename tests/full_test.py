@@ -850,10 +850,19 @@ def test_move_grab_offset_and_settings_sections():
     assert spec["cell"]["col_span"] == c["col_span"], "span preserved on move"
     # settings has section headers
     from slopsualizer.popups import settings_widgets
+    from slopsualizer.widgets import FoldHeader
     ws = settings_widgets(r, 0, 0, 580)
-    texts = [getattr(w, "text", "") for w in ws if w.__class__.__name__ == "Label"]
-    for section in ("AUDIO", "PLAYBACK & DEVICE", "WINDOW, GRID & PANELS", "THEME", "COLOR OVERRIDES", "GRID SIZE (16:9)"):
+    texts = [w.text.upper() for w in ws if isinstance(w, FoldHeader)]
+    for section in ("AUDIO", "PLAYBACK & DEVICE", "WINDOW, GRID & PANELS", "SAVED CONFIGURATIONS",
+                    "THEME", "COLOR OVERRIDES", "GRID SIZE (16:9)"):
         assert section in texts, f"missing settings section {section}"
+    # folding a section hides its widgets
+    n_all = len(ws)
+    r._folded = {"audio"}
+    ws2 = settings_widgets(r, 0, 0, 580)
+    assert len(ws2) < n_all, "folded section must hide its widgets"
+    assert not any(getattr(w, "label", "") == "audio source" for w in ws2)
+    r._folded = set()
     pygame.quit()
     print("  grab-offset move + settings sections OK")
 
@@ -985,6 +994,41 @@ def test_named_saves_and_default_mode():
     print("  named saves / default save / default mode / paused restart OK")
 
 
+def test_settings_scroll_and_title_mode():
+    from slopsualizer.popups import settings_widgets
+    from slopsualizer.widgets import FoldHeader
+    cfg = Config.load(None)
+    pygame.init()
+    pygame.display.set_mode((1280, 720))
+    eng = fake_engine()
+    rt = RuntimeState(120)
+    resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
+    r = make_renderer_stub(cfg, eng, rt, resolver)
+    r.settings_scroll = 0
+    r._folded = set()
+    # render the settings popup and compute the scroll range like _draw_popup does
+    r.popup = {"kind": "settings"}
+    r.mouse = (0, 0)
+    ctx = SimpleNamespace_ctx(cfg, eng, rt, resolver)
+    r._draw_popup(ctx)
+    assert hasattr(r, "_settings_max_scroll")
+    assert r._settings_max_scroll > 0, "settings content must overflow and be scrollable"
+    # scroll clamps at both ends
+    r.settings_scroll = 10 ** 9
+    r._draw_popup(ctx)
+    assert r.settings_scroll == r._settings_max_scroll
+    r.settings_scroll = -5
+    r._draw_popup(ctx)
+    assert r.settings_scroll == 0
+    # title: system/mic -> live input, file -> file name
+    import slopsualizer.__main__ as m
+    import inspect
+    src = inspect.getsource(m)
+    assert '"live input"' in src and 'audio.get("mode") == "file"' in src
+    pygame.quit()
+    print("  settings scroll/fold + live-input title OK")
+
+
 if __name__ == "__main__":
     print("== per-module draw/popup test ==")
     test_every_module_draws_and_has_popup()
@@ -1031,6 +1075,8 @@ if __name__ == "__main__":
     test_shelf_clip_searchbar_title_mode()
     print("== named saves ==")
     test_named_saves_and_default_mode()
+    print("== settings scroll/fold + title ==")
+    test_settings_scroll_and_title_mode()
     print("FULL TEST PASSED")
 
 
