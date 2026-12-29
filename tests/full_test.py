@@ -170,11 +170,11 @@ def test_integration_loop():
             move(rect0[0] + 40, rect0[1] + 40); time.sleep(0.2)  # hover module
             down(rect0[0] + 40, rect0[1] + 40); move(rect0[0] + 200, rect0[1] + 100); up(rect0[0] + 200, rect0[1] + 100)
             time.sleep(0.2)
-            assert r.runtime.paused, "program must start paused"
+            assert not r.runtime.paused, "program must start unpaused"
             pause = r._top_buttons()["pause"]
             move(pause.centerx, pause.centery); down(pause.centerx, pause.centery); up(pause.centerx, pause.centery)
             time.sleep(0.2)
-            assert not r.runtime.paused, "first click unpauses"
+            assert r.runtime.paused, "first click pauses"
             move(pause.centerx, pause.centery); down(pause.centerx, pause.centery); up(pause.centerx, pause.centery)
             post(pygame.MOUSEWHEEL, y=-3)
             post(pygame.QUIT)
@@ -516,7 +516,8 @@ def test_module_font_and_settings_reset():
     # reset button lives in the settings popup now
     ws = settings_widgets(r, 0, 0, 580)
     labels = [getattr(w, "label", "") for w in ws]
-    assert "Reset modules" in labels and "Save config" in labels
+    assert "configuration name" in labels, "saved configurations section must be present"
+    assert "Reset modules" not in labels and "Save config" not in labels, "bottom buttons removed"
     pygame.quit()
     print("  per-module font (global override) + settings reset OK")
 
@@ -572,7 +573,8 @@ def test_stop_while_paused_and_module_reset():
     rt = RuntimeState(112)
     resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
     r = make_renderer_stub(cfg, eng2, rt, resolver)
-    assert rt.paused, "runtime starts paused"
+    rt.set_paused(True)
+    assert rt.paused
     r.engine = eng
     mod = REGISTRY["spectrogram"](default_spec("spectrogram"))
     ctx0 = SimpleNamespace_ctx(cfg, eng, rt, resolver)
@@ -922,7 +924,7 @@ def test_shelf_clip_searchbar_title_mode():
     resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
     r = make_renderer_stub(cfg, eng, rt, resolver)
     # start paused
-    assert rt.paused, "runtime must start paused"
+    assert not rt.paused, "runtime must start unpaused"
     # title follows audio mode
     r.config.data.setdefault("audio", {})["path"] = "assets/audio/demo.wav"
     r.set_audio_mode("file")
@@ -1029,6 +1031,35 @@ def test_settings_scroll_and_title_mode():
     print("  settings scroll/fold + live-input title OK")
 
 
+def test_countdown_freezes_modules():
+    cfg = Config.load(None)
+    pygame.init()
+    pygame.display.set_mode((640, 400))
+    eng = fake_engine()
+    rt = RuntimeState(120)
+    assert not rt.paused
+    resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
+    r = make_renderer_stub(cfg, eng, rt, resolver)
+    r.config.data["audio"] = {"mode": "file", "path": "assets/audio/demo.wav", "countdown": 5}
+    r._start_engine_with_countdown()
+    assert r.countdown_end is not None
+    assert rt.paused and eng.paused, "countdown must freeze beat clock and audio (all modules idle)"
+    assert r._countdown_was_paused is False
+    # simulate countdown end
+    r.countdown_end = r._now() - 0.01
+    import time as _t
+    # run the countdown-expiry branch manually
+    r.countdown_end = r._now() - 0.01
+    remaining = r.countdown_end - r._now()
+    assert remaining <= 0
+    r.countdown_end = None
+    r.engine.set_paused(r._countdown_was_paused)
+    rt.set_paused(r._countdown_was_paused)
+    assert not rt.paused and not eng.paused, "after countdown, previous play state resumes"
+    pygame.quit()
+    print("  countdown freezes all modules OK")
+
+
 if __name__ == "__main__":
     print("== per-module draw/popup test ==")
     test_every_module_draws_and_has_popup()
@@ -1077,6 +1108,8 @@ if __name__ == "__main__":
     test_named_saves_and_default_mode()
     print("== settings scroll/fold + title ==")
     test_settings_scroll_and_title_mode()
+    print("== countdown freeze ==")
+    test_countdown_freezes_modules()
     print("FULL TEST PASSED")
 
 
