@@ -22,9 +22,9 @@ class LabelModule(Module):
         elif effect == "blink":
             if phase > 0.25:
                 return
-        font = ctx.get_font(max(8, int(self.spec.get("font_size", 40) * scale)),
-                            bool(self.spec.get("bold", False)), bool(self.spec.get("italic", False)),
-                            font_name=self.spec.get("font", ""))
+        font = self.fit_font(ctx, self.spec.get("text", "text"), w - 24, h - 16,
+                             bool(self.spec.get("bold", False)), bool(self.spec.get("italic", False)),
+                             scale=scale)
         rendered = font.render(self.spec.get("text", "text"), True, color)
         align = self.spec.get("align", "center")
         tx = x + w / 2 - rendered.get_width() / 2

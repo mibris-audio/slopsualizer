@@ -4,6 +4,8 @@ import os
 from .gui.widgets import Button, ColorInput, Dropdown, Label, Slider, TextInput, Toggle, rgb_to_hex
 from .theme import THEMES, SHAPE_THEMES
 
+PANEL_SHAPES = ["theme"] + SHAPE_THEMES + ["cube"]
+
 NUMERIC_FIELDS = {
     "line_width": (1, 12), "bins": (16, 128), "bars": (4, 128), "length": (0.1, 1.0),
     "dots": (4, 64), "dot_size": (3, 40), "font_size": (12, 200), "size": (0.1, 0.95),
@@ -19,7 +21,8 @@ STR_FIELDS = {"align": ["center", "left", "right"],
               "shape3d": ["cube", "sphere", "pyramid", "octahedron"],
               "fit": ["cover", "contain", "stretch"],
               "effect": ["none", "pulse", "gradient", "blink"],
-              "orientation": ["horizontal", "vertical"]}
+              "orientation": ["horizontal", "vertical"],
+              "panel_shape": PANEL_SHAPES}
 TEXT_FIELDS = {"text", "path"}
 
 

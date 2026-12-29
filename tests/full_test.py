@@ -692,7 +692,7 @@ def test_theme_presets_grid_separator():
     assert cfg.grid["cols"] == 32 and cfg.grid["rows"] == 18
     assert cfg.shape_theme == "sharp"
     r.reset_preset()
-    assert r.config.modules[0]["type"] == "input", "reset must load the cyber-yellow preset"
+    assert "spectrogram" in [m["type"] for m in r.config.modules] and "marquee" in [m["type"] for m in r.config.modules], "reset must load the cyber-yellow preset"
     r.set_theme("neon-dark")
     assert cfg.grid["cols"] == 16 and cfg.grid["rows"] == 9
     r.reset_preset()
@@ -713,6 +713,65 @@ def test_theme_presets_grid_separator():
     assert "diamond" in SHAPE_THEMES and "star" in SHAPE_THEMES
     pygame.quit()
     print("  theme presets + grid + separator OK")
+
+
+def test_panel_shape_empty_module_autofit():
+    import numpy as np
+    from slopsualizer.presets import THEME_PRESETS
+    from slopsualizer.theme import THEMES
+    # no overlapping preset cells (except cyber-yellow marquee, intentionally creative)
+    def ov(a, b):
+        return (a["col"] < b["col"] + b["col_span"] and b["col"] < a["col"] + a["col_span"]
+                and a["row"] < b["row"] + b["row_span"] and b["row"] < a["row"] + a["row_span"])
+    for tname, mods in THEME_PRESETS.items():
+        for i in range(len(mods)):
+            for j in range(i + 1, len(mods)):
+                if ov(mods[i]["cell"], mods[j]["cell"]):
+                    assert tname == "cyber-yellow" and "marquee" in (mods[i]["type"], mods[j]["type"]),                         f"unexpected overlap in {tname}: {mods[i]['type']} / {mods[j]['type']}"
+    assert THEMES["ultraviolet"].shape == "sharp"
+    cfg = Config.load(None)
+    pygame.init()
+    pygame.display.set_mode((640, 400))
+    eng = fake_engine()
+    rt = RuntimeState(120)
+    resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
+    ctx = SimpleNamespace_ctx(cfg, eng, rt, resolver)
+    # empty panel module: fully opaque panel, nothing else
+    spec = default_spec("panel")
+    m = REGISTRY["panel"](spec)
+    layer = pygame.Surface((120, 80), pygame.SRCALPHA)
+    m.draw(layer, (0, 0, 120, 80), ctx)
+    assert layer.get_at((60, 40))[3] == 255, "empty panel must be 100% opaque"
+    # separator ships with 0% panel alpha
+    assert default_spec("separator")["panel_alpha"] == 0
+    spec = default_spec("separator")
+    m = REGISTRY["separator"](spec)
+    layer = pygame.Surface((120, 80), pygame.SRCALPHA)
+    m.draw(layer, (0, 0, 120, 80), ctx)
+    al = pygame.surfarray.array_alpha(layer)
+    assert al[5, 5] == 0 and al[60, 40] > 0, "separator: transparent panel, visible line"
+    # per-module panel shape: circle panel draws corners transparent
+    spec = default_spec("panel")
+    spec["panel_shape"] = "circle"
+    m = REGISTRY["panel"](spec)
+    layer = pygame.Surface((120, 80), pygame.SRCALPHA)
+    m.draw(layer, (0, 0, 120, 80), ctx)
+    assert layer.get_at((2, 2))[3] == 0 and layer.get_at((60, 40))[3] == 255
+    # module popup offers panel_shape for every module
+    from slopsualizer.popups import module_widgets
+    ws = module_widgets(make_renderer_stub(cfg, eng, rt, resolver), 0, 0, 580, default_spec("bars"))
+    assert any(getattr(w, "label", "") == "panel_shape" for w in ws)
+    # text auto-fit: huge font_size shrinks to fit a tiny module
+    spec = default_spec("label")
+    spec.update({"text": "a very long label text", "font_size": 200})
+    m = REGISTRY["label"](spec)
+    f = m.fit_font(ctx, "a very long label text", 96, 24)
+    tw, th = f.size("a very long label text")
+    assert tw <= 96 and th <= 24, f"text must be scaled to fit the module, got {tw}x{th}"
+    layer = pygame.Surface((120, 40), pygame.SRCALPHA)
+    m.draw(layer, (0, 0, 120, 40), ctx)  # must not crash
+    pygame.quit()
+    print("  panel shape / empty panel / separator alpha / auto-fit text OK")
 
 
 if __name__ == "__main__":
@@ -749,6 +808,8 @@ if __name__ == "__main__":
     test_ui_polish_batch()
     print("== presets/grid/separator ==")
     test_theme_presets_grid_separator()
+    print("== panel shape + autofit ==")
+    test_panel_shape_empty_module_autofit()
     print("FULL TEST PASSED")
 
 
