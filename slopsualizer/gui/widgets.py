@@ -6,7 +6,10 @@ def transfer_state(old_list, new_list):
     for new in new_list:
         old = old_by_key.get((type(new).__name__, getattr(new, "label", None)))
         if old is not None:
-            for attr in ("open", "dragging", "focused", "value", "index", "editing", "text"):
+            attrs = ("open", "dragging", "focused", "value", "index", "editing")
+            if type(new).__name__ == "TextInput":
+                attrs = attrs + ("text",)
+            for attr in attrs:
                 if hasattr(old, attr) and hasattr(new, attr):
                     setattr(new, attr, getattr(old, attr))
 

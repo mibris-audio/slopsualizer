@@ -670,19 +670,18 @@ def test_theme_presets_grid_separator():
     from slopsualizer.theme import THEMES, SHAPE_THEMES
     from slopsualizer.modules import REGISTRY
     # every theme has a distinct, valid preset with known module types
+    from slopsualizer.presets import preset_for
     seen = set()
-    for tname, mods in THEME_PRESETS.items():
-        cols, rows = THEMES[tname].grid
-        assert abs(cols / rows - 16 / 9) < 0.06, f"{tname} grid not 16:9"
-        assert 16 <= cols <= 48 and 9 <= rows <= 27, f"{tname} grid out of bounds"
+    for tname in THEME_PRESETS:
+        mods = preset_for(tname, (16, 9))  # grid is fixed at 16:9
         sig = tuple(sorted(m["type"] for m in mods))
         assert sig not in seen, f"{tname} preset identical to another theme"
         seen.add(sig)
         for m in mods:
             assert m["type"] in REGISTRY, f"{tname}: unknown module {m['type']}"
             c = m["cell"]
-            assert 0 <= c["col"] and c["col"] + c["col_span"] <= cols
-            assert 0 <= c["row"] and c["row"] + c["row_span"] <= rows
+            assert 0 <= c["col"] and c["col"] + c["col_span"] <= 16
+            assert 0 <= c["row"] and c["row"] + c["row_span"] <= 9
     # neon-dark preset unchanged
     neo = preset_for("neon-dark")
     assert [m["type"] for m in neo] == ["echo_text", "oscilloscope", "bars", "input", "vu",
@@ -697,7 +696,7 @@ def test_theme_presets_grid_separator():
     resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
     r = make_renderer_stub(cfg, eng, rt, resolver)
     r.set_theme("cyber-yellow")
-    assert cfg.grid["cols"] == 32 and cfg.grid["rows"] == 18
+    assert cfg.grid["cols"] == 16 and cfg.grid["rows"] == 9, "themes must not change the grid"
     assert cfg.shape_theme == "sharp"
     r.reset_preset()
     assert "spectrogram" in [m["type"] for m in r.config.modules] and "marquee" in [m["type"] for m in r.config.modules], "reset must load the cyber-yellow preset"
@@ -870,6 +869,43 @@ def test_move_grab_offset_and_settings_sections():
     print("  grab-offset move + settings sections OK")
 
 
+def test_shelf_cap_rightclick_delete_transferstate():
+    from slopsualizer.gui.widgets import transfer_state, Label
+    cfg = Config.load(None)
+    pygame.init()
+    pygame.display.set_mode((1280, 720))
+    eng = fake_engine()
+    rt = RuntimeState(120)
+    resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
+    r = make_renderer_stub(cfg, eng, rt, resolver)
+    # shelf never exceeds 25% of window height
+    entries, sh = r._shelf_metrics()
+    assert sh <= 720 * 0.25 + 1, f"shelf too tall: {sh}"
+    # right-click on a module opens its settings popup
+    r.hover_index = 0
+    r.popup = None
+    r.drag = None
+    rect = r.rects[0]
+    r._module_press((rect[0] + 20, rect[1] + 20), button=3)
+    assert r.popup and r.popup["kind"] == "module", "right-click must open module settings"
+    r.popup = None
+    # red delete button removes the module
+    n0 = len(r.config.modules)
+    delete = pygame.Rect(rect[0] + rect[2] - 60, rect[1] + 8, 24, 24)
+    r._module_press(delete.center, button=1)
+    assert len(r.config.modules) == n0 - 1, "delete button must remove the module"
+    r.config.modules.append(default_spec("bars"))  # restore
+    r.rebuild_modules()
+    # transfer_state must not overwrite Label texts
+    old = [Label(0, 0, 100, "AUDIO"), Label(0, 30, 100, "THEME")]
+    new = [Label(0, 0, 100, "GRID SIZE (16:9)"), Label(0, 30, 100, "COLOR OVERRIDES")]
+    transfer_state(old, new)
+    assert new[0].text == "GRID SIZE (16:9)" and new[1].text == "COLOR OVERRIDES", \
+        f"label texts clobbered: {[w.text for w in new]}"
+    pygame.quit()
+    print("  shelf cap / right-click / delete / transfer_state OK")
+
+
 if __name__ == "__main__":
     print("== per-module draw/popup test ==")
     test_every_module_draws_and_has_popup()
@@ -910,6 +946,8 @@ if __name__ == "__main__":
     test_scale_align_bpm_center()
     print("== move offset + settings sections ==")
     test_move_grab_offset_and_settings_sections()
+    print("== shelf cap / right-click / delete ==")
+    test_shelf_cap_rightclick_delete_transferstate()
     print("FULL TEST PASSED")
 
 
