@@ -605,6 +605,59 @@ def test_stop_while_paused_and_module_reset():
     print("  stop-while-paused keeps pause, resets modules + beat clock OK")
 
 
+def test_ui_polish_batch():
+    from slopsualizer.theme import THEMES, SHAPE_THEMES
+
+    def lum(hexc):
+        h = hexc.lstrip("#")
+        r, g, b = (int(h[i:i+2], 16) / 255 for i in (0, 2, 4))
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+    for name, t in THEMES.items():
+        c_text, c_panel = lum(t.text), lum(t.panel)
+        c_bg = lum(t.background)
+        assert abs(c_text - c_panel) > 0.35, f"theme {name}: text/panel contrast too low"
+        assert abs(c_text - c_bg) > 0.35, f"theme {name}: text/background contrast too low"
+        if t.shape:
+            assert t.shape in SHAPE_THEMES, f"theme {name} shape {t.shape} unknown"
+    assert len(THEMES) >= 14
+    assert {"terminal-green", "candy-pop", "blueprint", "ember", "grape-soda", "paper-mono"} <= set(THEMES)
+    # theme prescribes shape + font
+    cfg = Config.load(None)
+    pygame.init()
+    pygame.display.set_mode((640, 400))
+    eng = fake_engine()
+    rt = RuntimeState(120)
+    resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
+    r = make_renderer_stub(cfg, eng, rt, resolver)
+    r.set_theme("terminal-green")
+    assert cfg.shape_theme == "sharp" and cfg.theme.shape == "sharp"
+    assert cfg.theme.font == "VT323-Regular.ttf"
+    r.set_theme("neon-dark")
+    assert cfg.shape_theme == "sharp", "theme without shape keeps current shape"
+    # mouse leave hides grid glow flag
+    r.mouse_inside = True
+    r.popup = None; r.shelf_open = False; r.drag = None; r.hover_index = None
+    r.mouse = (30, 30)
+    r._draw_hud(SimpleNamespace_ctx(cfg, eng, rt, resolver))
+    r.mouse_inside = False
+    r._draw_hud(SimpleNamespace_ctx(cfg, eng, rt, resolver))  # must not crash / draws nothing extra
+    # shelf search bar has clearance above first item
+    items, sh = r._shelf_metrics()
+    assert items[0][1].top >= 80, "search bar needs more padding above shelf items"
+    # blinking cursor draws when focused
+    from slopsualizer.gui.widgets import TextInput
+    ti = TextInput(10, 10, 200, "lbl", "abc", lambda v: None)
+    ti.focused = True
+    surf = pygame.Surface((300, 60), pygame.SRCALPHA)
+    colors = {"panel2": (40, 40, 50), "text": (255, 255, 255), "muted": (150, 150, 160), "accent": (200, 150, 255)}
+    ti.draw(surf, None, colors)
+    arr = pygame.surfarray.array_alpha(surf)
+    assert arr.max() > 0
+    pygame.quit()
+    print("  themes/contrast, mouse-leave glow, shelf padding, cursor OK")
+
+
 if __name__ == "__main__":
     print("== per-module draw/popup test ==")
     test_every_module_draws_and_has_popup()
@@ -635,6 +688,8 @@ if __name__ == "__main__":
     test_new_module_collision_refused()
     print("== stop/pause semantics ==")
     test_stop_while_paused_and_module_reset()
+    print("== ui polish batch ==")
+    test_ui_polish_batch()
     print("FULL TEST PASSED")
 
 

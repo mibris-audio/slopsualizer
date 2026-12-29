@@ -312,3 +312,7 @@ class TextInput(Widget):
             pygame.draw.rect(surf, colors["accent"], self.rect, width=1, border_radius=8)
         val = f.render(self.value, True, colors["text"])
         surf.blit(val, (self.rect.x + 10, self.rect.centery - val.get_height() // 2))
+        if self.focused and (pygame.time.get_ticks() // 530) % 2 == 0:
+            cx = self.rect.x + 12 + val.get_width()
+            pygame.draw.line(surf, colors["text"], (cx, self.rect.centery - 9),
+                             (cx, self.rect.centery + 9), 2)

@@ -6,6 +6,10 @@ A minimalist, customizable live music visualizer for music videos, written in Py
 
 The default preset: a centered **Slopsualizer** echo text surrounded by a waveform scope, EQ bars, the file-name display (shows `demo.wav`), VU meter, spectrogram, BPM display (**112 BPM** by default) and a beat pulse. Default audio source is **file playback of the bundled `assets/audio/demo.wav`**.
 
+## Themes
+
+15 color themes, each with its own panel opacity and (where fitting) a bundled font and shape preset: neon-dark, paper-light, mono-sharp, soft-circle, sunset, ocean, amber-retro, forest, rose, **terminal-green** (VT323 font, sharp shapes), **candy-pop** (Bangers font, circles), **blueprint** (hexagons), **ember**, **grape-soda** (hexagons), **paper-mono** (DejaVu Sans Mono, sharp). All themes are contrast-checked for readable text; the settings/module dialogues derive their surfaces from the active theme so light themes stay readable. Pick one in settings (color theme); it applies its shape preset unless you set one explicitly.
+
 ## Running
 
 - Double-click **`scripts/run.bat`** (Windows) or **`scripts/run.sh`** — the launcher starts the visualizer **without a console window** (`pythonw`); all terminal output of the last session is kept in **`logs/last_session.log`** for troubleshooting.

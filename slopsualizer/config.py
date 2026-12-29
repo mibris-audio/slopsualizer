@@ -143,7 +143,7 @@ class Config:
             if hasattr(theme, key):
                 setattr(theme, key, value)
         self.theme: Theme = theme
-        self.shape_theme = data.get("shape_theme", "squircle")
+        self.shape_theme = data.get("shape_theme", theme.shape or "squircle")
         self.window = data.get("window", DEFAULT_CONFIG["window"])
         self.background_image = data.get("background_image", "")
         self.fonts_dir = data.get("fonts_dir", "assets/fonts")
