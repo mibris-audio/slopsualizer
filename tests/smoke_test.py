@@ -77,28 +77,6 @@ def main():
             module.draw(screen, rect, ctx)
     pygame.quit()
 
-    from types import SimpleNamespace
-    from slopsualizer.gui.app import GuiApp
-    args = SimpleNamespace(config=None, title=None)
-    app = GuiApp(args, config_path=os.path.join(tempfile.mkdtemp(), "cfg.json"))
-    for section in ["General", "Audio", "Theme", "Colors", "Background & Font", "Modules"]:
-        app._switch(section)
-        app.section_widgets = []
-        app.sidebar_widgets = []
-        app.bottom_widgets = []
-        app.draw(pygame.mouse.get_pos(), 1 / 60)
-        app.all_widgets = app.sidebar_widgets + app.section_widgets + app.bottom_widgets
-    app._switch("Modules")
-    n0 = len(app.data["modules"])
-    app._add_module()
-    assert len(app.data["modules"]) == n0 + 1
-    app._remove_module()
-    assert len(app.data["modules"]) == n0
-    app.save()
-    assert os.path.exists(app.config_path)
-    with open(app.config_path) as fh:
-        saved = json.load(fh)
-    assert saved["modules"] == app.data["modules"]
     pygame.quit()
 
     from slopsualizer.audio_engine import AudioEngine as AE
@@ -138,7 +116,7 @@ def main():
     r.browse_folder = "."
     r.shelf_scroll = 0
     r.shelf_query = ""
-    from slopsualizer.gui.widgets import TextInput
+    from slopsualizer.widgets import TextInput
     r.shelf_search = TextInput(16, 0, 240, "search modules", "", lambda v: None)
     r._popup_key = None
     r.pause_hover = 0.0
@@ -222,7 +200,7 @@ def main():
     assert r._cells_overlap(a, b) and not r._cells_overlap(a, c)
     r.error_pulse = {}
     assert r._resize_corner((100, 100, 200, 100), (300, 200)) == "br"
-    from slopsualizer.gui.widgets import Slider
+    from slopsualizer.widgets import Slider
     vals = []
     s = Slider(0, 0, 100, "bars", 4, 128, 32, vals.append)
     s._set_from_x(50)
@@ -262,14 +240,14 @@ def main():
     ws = settings_widgets(r, 20, 50, 440)
     labels = [getattr(w, "label", "") for w in ws]
     assert any("explorer" in l for l in labels), "settings should offer opening the OS file explorer"
-    assert "audio" in r.config.data and r.config.data["audio"]["mode"] == "file"
+    assert "audio" in r.config.data and r.config.data["audio"]["mode"] == "system"
     assert r.config.data["audio"]["path"] == "assets/audio/demo.wav"
     from slopsualizer.audio_engine import engine_from_config
     eng3 = engine_from_config(r.config)
-    assert eng3.mode == "file" and eng3.path.endswith("demo.wav"), "bundled demo track should be the default source"
-    r.config.data["audio"]["path"] = ""
+    assert eng3.mode == "system", "default input should be desktop audio"
+    r.config.data["audio"]["mode"] = "file"
     eng4 = engine_from_config(r.config)
-    assert eng4.mode == "system", "no file configured should fall back to desktop audio"
+    assert eng4.mode == "file" and eng4.path.endswith("demo.wav"), "file mode uses the bundled demo track"
     assert "input" in REG2 and "title" not in REG2
     assert len(REG2) >= 40, f"expected many modules, got {len(REG2)}"
     assert "react3d" in REG2 and "spin3d" in REG2 and "image" in REG2

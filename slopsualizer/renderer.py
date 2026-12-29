@@ -51,7 +51,7 @@ class Renderer:
         self.shelf_query = ""
         self.countdown_end = None
         self._module_errors = {}
-        from .gui.widgets import TextInput
+        from .widgets import TextInput
         self.shelf_search = TextInput(16, 0, 240, "search modules", "",
                                       lambda v: setattr(self, "shelf_query", v))
         self._popup_key = None
@@ -245,6 +245,79 @@ class Renderer:
         self.runtime.overrides[key] = value
         self.config.data.setdefault("overrides", {})[key] = value
 
+    SAVES_DIR = "saves"
+
+    def list_saves(self):
+        import os
+        if not os.path.isdir(self.SAVES_DIR):
+            return []
+        return sorted(f[:-5] for f in os.listdir(self.SAVES_DIR) if f.endswith(".json"))
+
+    def save_named(self, name):
+        import copy, os, re
+        name = re.sub(r'[^\w\- ]', "", name).strip() or "save"
+        os.makedirs(self.SAVES_DIR, exist_ok=True)
+        payload = copy.deepcopy(self.config.data)
+        payload["bpm"] = float(self.config.data.get("bpm", 112))
+        audio = dict(payload.get("audio", {}))
+        for k in ("mode", "device", "device_name"):  # input method is not saved
+            audio.pop(k, None)
+        payload["audio"] = audio
+        payload.pop("default_save", None)
+        with open(os.path.join(self.SAVES_DIR, name + ".json"), "w", encoding="utf-8") as fh:
+            json.dump(payload, fh, indent=2)
+        return name
+
+    def load_named(self, name):
+        import os
+        path = os.path.join(self.SAVES_DIR, name + ".json")
+        if not os.path.exists(path):
+            return False
+        with open(path, "r", encoding="utf-8") as fh:
+            payload = json.load(fh)
+        audio = dict(payload.get("audio", {}))
+        for k in ("mode", "device", "device_name"):
+            audio.pop(k, None)
+        payload["audio"] = audio
+        payload.pop("default_save", None)
+        cur_audio = dict(self.config.data.get("audio", {}))
+        for k in ("mode", "device", "device_name"):  # keep the current input method
+            if k in cur_audio:
+                audio[k] = cur_audio[k]
+        self.config.data.update(payload)
+        self.config.modules = self.config.data.get("modules", [])
+        # re-apply everything
+        if "bpm" in payload:
+            self.runtime.bpm = float(payload["bpm"])
+        if "theme" in payload:
+            self.set_theme(payload["theme"])
+        if "shape_theme" in payload:
+            self.set_shape_theme(payload["shape_theme"])
+        if "grid" in payload:
+            self.config.grid.update(payload["grid"])
+            self.config.data["grid"] = dict(self.config.grid)
+        if "background_image" in payload:
+            self.reload_background()
+        if "fonts_dir" in payload:
+            self.font_files = self._scan_fonts(self.config.fonts_dir)
+            self.fonts.clear()
+        self._apply_audio()
+        self.rebuild_modules()
+        return True
+
+    def set_default_save(self, name):
+        self.config.data["default_save"] = name
+        self.save_config()
+
+    def delete_save(self, name):
+        import os
+        path = os.path.join(self.SAVES_DIR, name + ".json")
+        if os.path.exists(path):
+            os.remove(path)
+        if self.config.data.get("default_save") == name:
+            self.config.data.pop("default_save", None)
+            self.save_config()
+
     def save_config(self):
         with open(self.config_path, "w", encoding="utf-8") as fh:
             json.dump(self.config.data, fh, indent=2)
@@ -333,6 +406,7 @@ class Renderer:
                                       device=audio.get("device"), loop=audio.get("loop", False),
                                       device_name=audio.get("device_name"))
             self.engine.sensitivity = float(self.config.data.get("sensitivity", 4.0))
+            self.engine.set_paused(self.runtime.paused)
             self._start_engine_with_countdown()
             self.audio_status = f"audio: {mode}" + (f" ({os.path.basename(path)})" if path else "")
         except Exception as exc:
@@ -346,6 +420,7 @@ class Renderer:
                 self.countdown_end = self._now() + countdown
             else:
                 self.engine.start()
+                self.engine.set_paused(self.runtime.paused)
         except RuntimeError as exc:
             self.audio_status = f"audio error: {exc}"
             if audio.get("mode") == "system":
@@ -1186,7 +1261,7 @@ class Renderer:
             new_widgets = settings_widgets(self, px + 20, py + 50, pw - 40)
         else:
             new_widgets = module_widgets(self, px + 20, py + 50, pw - 40, self.popup["spec"])
-        from .gui.widgets import transfer_state
+        from .widgets import transfer_state
         key = ("settings",) if self.popup["kind"] == "settings" else ("module", id(self.popup["spec"]))
         if key != self._popup_key:
             self.popup_widgets = []

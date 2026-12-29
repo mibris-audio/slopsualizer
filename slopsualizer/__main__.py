@@ -43,19 +43,11 @@ def build_engine(config):
 def main():
     parser = argparse.ArgumentParser(prog="slopsualizer", description="Minimalist live music visualizer")
     parser.add_argument("--config", help="Path to a JSON config file (default: config.json)")
-    parser.add_argument("--configure", action="store_true",
-                        help="Open the config GUI instead of the visualizer")
     parser.add_argument("--title", help="Song title shown in the title module (defaults to file name)")
     args = parser.parse_args()
     _start_session_log()
 
-    if args.configure:
-        from .gui.app import run_gui
-        run_gui(args)
-        return
-
-    from .renderer import Renderer
-    config = Config.load(args.config)
+    config = Config.load_with_default_save(args.config)
     audio = config.data.get("audio", {})
     path = audio.get("path") or None
     title = args.title
