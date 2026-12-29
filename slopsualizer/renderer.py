@@ -23,6 +23,7 @@ class Renderer:
         self.title_text = title_text
         self.config_path = config_path or "config.json"
         self.runtime = RuntimeState(config.data.get("bpm", 112))
+        self.runtime.set_paused(True)
         self.runtime.overrides.update(config.overrides)
         pygame.init()
         pygame.event.set_allowed(None)
@@ -253,6 +254,13 @@ class Renderer:
 
     def set_audio_mode(self, mode):
         self.config.data.setdefault("audio", {})["mode"] = mode
+        if mode == "file":
+            path = self.config.data["audio"].get("path", "")
+            self.title_text = os.path.basename(path) if path else "no file"
+        elif mode == "mic":
+            self.title_text = "microphone"
+        else:
+            self.title_text = "system output"
         self._apply_audio()
 
     def set_audio_path(self, path):
@@ -390,6 +398,7 @@ class Renderer:
                 if remaining <= 0:
                     self.countdown_end = None
                     self.engine.start()
+                    self.engine.set_paused(True)  # start paused: no music on load
                 else:
                     w, h = self.screen.get_size()
                     f = self.ui_font(min(220, h // 3))
@@ -718,8 +727,8 @@ class Renderer:
         if self.hover_index is None:
             return
         rect = self.rects[self.hover_index]
-        edit = pygame.Rect(rect[0] + rect[2] - 30, rect[1] + 8, 24, 24)
-        delete = pygame.Rect(rect[0] + rect[2] - 60, rect[1] + 8, 24, 24)
+        edit = pygame.Rect(rect[0] + rect[2] - 60, rect[1] + 8, 24, 24)
+        delete = pygame.Rect(rect[0] + rect[2] - 30, rect[1] + 8, 24, 24)
         if button == 3:
             self.popup = {"kind": "module", "spec": self.module_specs[self.hover_index]}
             return
@@ -886,23 +895,13 @@ class Renderer:
             self.screen.blit(x, (cr.centerx - x.get_width() // 2, cr.centery - x.get_height() // 2))
             self.shelf_search.rect = pygame.Rect(16, r.top + 14, 260, 34)
             self.shelf_search.label = ""
-            # constant outline + fill so the search bar is always visible
-            pygame.draw.rect(self.screen, (*self.resolve_color(None, "panel", "panel"), 200),
-                             self.shelf_search.rect, border_radius=8)
-            pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"),
-                             self.shelf_search.rect, width=2, border_radius=8)
-            if not self.shelf_search.value and not self.shelf_search.focused:
-                ph = self.ui_font(15).render("search modules", True,
-                                              (*self.resolve_color(None, "text", "text"), 200))
-                self.screen.blit(ph, (self.shelf_search.rect.x + 10,
-                                     self.shelf_search.rect.centery - ph.get_height() // 2))
             colors = {"panel2": self.resolve_color(None, "panel", "panel"),
                       "text": self.resolve_color(None, "text", "text"),
                       "muted": (154, 154, 173), "accent": self.resolve_color(None, "accent", "accent")}
-            self.shelf_search.draw(self.screen, None, colors)
             f = self.ui_font(17)
             hf = self.ui_font(15)
             dragging_new = self.drag is not None and self.drag.get("kind") in ("new", "move")
+            self.screen.set_clip(r)
             for kind, label, ir in self._shelf_abs_entries():
                 if kind == "header":
                     t = hf.render(label.upper(), True, self.resolve_color(None, "accent", "accent"))
@@ -921,6 +920,17 @@ class Renderer:
                     pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"), ir, width=1, border_radius=10)
                     t = f.render(LABELS.get(label, label), True, self.resolve_color(None, "text", "text"))
                     self.screen.blit(t, (ir.centerx - t.get_width() // 2, ir.centery - t.get_height() // 2))
+            self.screen.set_clip(None)
+            # search bar styled like the shelf module boxes, drawn after the widget
+            # so the input's own fill can't cover it
+            self.shelf_search.draw(self.screen, None, colors)
+            sr = self.shelf_search.rect
+            pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"),
+                             sr, width=1, border_radius=10)
+            if not self.shelf_search.value and not self.shelf_search.focused:
+                ph = self.ui_font(15).render("search modules", True,
+                                              (*self.resolve_color(None, "text", "text"), 200))
+                self.screen.blit(ph, (sr.x + 10, sr.centery - ph.get_height() // 2))
         buttons = self._top_buttons()
         self.gear_hover += ((1.0 if buttons["gear"].inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.gear_hover) * 0.25
         self.quit_hover += ((1.0 if buttons["quit"].inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.quit_hover) * 0.25
@@ -1006,8 +1016,8 @@ class Renderer:
             rect = self.rects[self.hover_index]
             pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"),
                              pygame.Rect(rect), width=2, border_radius=10)
-            edit = pygame.Rect(rect[0] + rect[2] - 30, rect[1] + 8, 24, 24)
-            delete = pygame.Rect(rect[0] + rect[2] - 60, rect[1] + 8, 24, 24)
+            edit = pygame.Rect(rect[0] + rect[2] - 60, rect[1] + 8, 24, 24)
+            delete = pygame.Rect(rect[0] + rect[2] - 30, rect[1] + 8, 24, 24)
             for br, col in ((delete, (255, 90, 90)), (edit, self.resolve_color(None, "accent", "accent"))):
                 pygame.draw.rect(self.screen, (*col, 160), br, border_radius=6)
                 pygame.draw.rect(self.screen, col, br, width=1, border_radius=6)

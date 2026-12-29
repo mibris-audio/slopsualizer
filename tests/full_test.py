@@ -170,10 +170,11 @@ def test_integration_loop():
             move(rect0[0] + 40, rect0[1] + 40); time.sleep(0.2)  # hover module
             down(rect0[0] + 40, rect0[1] + 40); move(rect0[0] + 200, rect0[1] + 100); up(rect0[0] + 200, rect0[1] + 100)
             time.sleep(0.2)
+            assert r.runtime.paused, "program must start paused"
             pause = r._top_buttons()["pause"]
             move(pause.centerx, pause.centery); down(pause.centerx, pause.centery); up(pause.centerx, pause.centery)
             time.sleep(0.2)
-            assert r.runtime.paused
+            assert not r.runtime.paused, "first click unpauses"
             move(pause.centerx, pause.centery); down(pause.centerx, pause.centery); up(pause.centerx, pause.centery)
             post(pygame.MOUSEWHEEL, y=-3)
             post(pygame.QUIT)
@@ -582,8 +583,7 @@ def test_stop_while_paused_and_module_reset():
     rt = RuntimeState(112)
     resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
     r = make_renderer_stub(cfg, eng2, rt, resolver)
-    r._toggle_pause()  # pause everything
-    assert rt.paused
+    assert rt.paused, "runtime starts paused"
     r.engine = eng
     mod = REGISTRY["spectrogram"](default_spec("spectrogram"))
     ctx0 = SimpleNamespace_ctx(cfg, eng, rt, resolver)
@@ -891,7 +891,7 @@ def test_shelf_cap_rightclick_delete_transferstate():
     r.popup = None
     # red delete button removes the module
     n0 = len(r.config.modules)
-    delete = pygame.Rect(rect[0] + rect[2] - 60, rect[1] + 8, 24, 24)
+    delete = pygame.Rect(rect[0] + rect[2] - 30, rect[1] + 8, 24, 24)
     r._module_press(delete.center, button=1)
     assert len(r.config.modules) == n0 - 1, "delete button must remove the module"
     r.config.modules.append(default_spec("bars"))  # restore
@@ -904,6 +904,39 @@ def test_shelf_cap_rightclick_delete_transferstate():
         f"label texts clobbered: {[w.text for w in new]}"
     pygame.quit()
     print("  shelf cap / right-click / delete / transfer_state OK")
+
+
+def test_shelf_clip_searchbar_title_mode():
+    cfg = Config.load(None)
+    pygame.init()
+    pygame.display.set_mode((1280, 720))
+    eng = fake_engine()
+    rt = RuntimeState(120)
+    resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
+    r = make_renderer_stub(cfg, eng, rt, resolver)
+    # start paused
+    assert rt.paused, "runtime must start paused"
+    # title follows audio mode
+    r.config.data.setdefault("audio", {})["path"] = "assets/audio/demo.wav"
+    r.set_audio_mode("file")
+    assert r.title_text == "demo.wav"
+    r.set_audio_mode("mic")
+    assert r.title_text == "microphone"
+    r.set_audio_mode("system")
+    assert r.title_text == "system output"
+    # shelf renders clipped + search bar visible: render shelf open and check clip restored
+    r.shelf_open = True
+    r.shelf_anim = 1.0
+    r.mouse = (30, 700)
+    ctx = SimpleNamespace_ctx(cfg, eng, rt, resolver)
+    r._draw_hud(ctx)
+    assert r.screen.get_clip() == pygame.Rect(0, 0, *r.screen.get_size()), "clip must be reset after shelf"
+    sr = r.shelf_search.rect
+    shelf = r._shelf_rect()
+    assert shelf.contains(sr), "search bar must sit inside the shelf"
+    assert sr.width >= 240 and sr.height >= 30, "search bar should be clearly sized"
+    pygame.quit()
+    print("  shelf clip / search bar / start-paused / live title OK")
 
 
 if __name__ == "__main__":
@@ -948,6 +981,8 @@ if __name__ == "__main__":
     test_move_grab_offset_and_settings_sections()
     print("== shelf cap / right-click / delete ==")
     test_shelf_cap_rightclick_delete_transferstate()
+    print("== shelf clip / search / title ==")
+    test_shelf_clip_searchbar_title_mode()
     print("FULL TEST PASSED")
 
 
