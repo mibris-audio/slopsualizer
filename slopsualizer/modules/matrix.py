@@ -22,7 +22,7 @@ class MatrixDotsModule(Module):
         rows = int(self.spec.get("rows", 8))
         spectrum = ctx.engine.get_spectrum(cols)
         color = ctx.resolve_color(self.spec, "color", "accent2")
-        pad = max(10, min(24, min(w, h) // 4))
+        pad = self.content_pad(rect, ctx)
         cw = (w - 2 * pad) / cols
         ch = (h - 2 * pad) / rows
         base = float(self.spec.get("dot_size", 6))

@@ -19,7 +19,7 @@ class SpectrogramModule(Module):
         x, y, w, h = rect
         c1 = ctx.resolve_color(self.spec, "color", "accent2")
         c2 = ctx.resolve_color(self.spec, "color2", "accent")
-        pad = max(12, min(24, min(w, h) // 4))
+        pad = self.content_pad(rect, ctx)
         inner_w = w - 2 * pad
         inner_h = h - 2 * pad
         cols = min(len(self.history), inner_w)

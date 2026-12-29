@@ -12,7 +12,7 @@ class EQ3DModule(Module):
         bars = int(self.spec.get("bars", 24))
         spectrum = ctx.engine.get_spectrum(bars)
         color = ctx.resolve_color(self.spec, "color", "accent")
-        pad = max(12, min(24, min(w, h) // 4))
+        pad = self.content_pad(rect, ctx)
         off = max(4, int(min(w, h) * float(self.spec.get("depth", 0.04))))
         inner_w, inner_h = w - 2 * pad - off, h - 2 * pad - off
         gap = max(1, int(inner_w * 0.03))

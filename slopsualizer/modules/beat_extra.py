@@ -42,7 +42,7 @@ class BeatDotsModule(Module):
         phase = ctx.runtime.beat_phase()
         color = ctx.resolve_color(self.spec, "color", "accent")
         color_dim = ctx.resolve_color(self.spec, "color2", "text")
-        pad = max(12, min(24, min(w, h) // 4))
+        pad = self.content_pad(rect, ctx)
         d = min((w - 2 * pad) / beats * 0.6, h - 2 * pad)
         for i in range(beats):
             cx = x + pad + (i + 0.5) * (w - 2 * pad) / beats
@@ -63,7 +63,7 @@ class BarProgressModule(Module):
         beats = int(self.spec.get("beats", 4))
         bar_phase = (ctx.runtime.beat_count() % beats + ctx.runtime.beat_phase()) / beats
         color = ctx.resolve_color(self.spec, "color", "accent")
-        pad = max(12, min(24, min(w, h) // 4))
+        pad = self.content_pad(rect, ctx)
         bw = (w - 2 * pad) * bar_phase
         pygame.draw.rect(surface, color, (x + pad, y + h / 2 - 4, max(1.0, bw), 8), border_radius=4)
 

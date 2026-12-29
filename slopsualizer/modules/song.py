@@ -29,7 +29,7 @@ class SongProgressModule(Module):
         self.draw_panel(surface, rect, ctx)
         x, y, w, h = rect
         color = ctx.resolve_color(self.spec, "color", "accent")
-        pad = max(12, min(24, min(w, h) // 4))
+        pad = self.content_pad(rect, ctx)
         p = ctx.engine.progress()
         bw = max(1.0, (w - 2 * pad) * p)
         pygame_bar = (x + pad, y + h / 2 - 5, bw, 10)
@@ -45,7 +45,14 @@ class SongTimerModule(Module):
         font = self.fit_font(ctx, label, w - 24, h - 16,
                              bool(self.spec.get("bold", False)), bool(self.spec.get("italic", False)))
         rendered = font.render(label, True, color)
-        surface.blit(rendered, (x + w / 2 - rendered.get_width() / 2, y + h / 2 - rendered.get_height() / 2))
+        align = self.spec.get("align", "center")
+        if align == "left":
+            tx = x + 16
+        elif align == "right":
+            tx = x + w - 16 - rendered.get_width()
+        else:
+            tx = x + w / 2 - rendered.get_width() / 2
+        surface.blit(rendered, (tx, y + h / 2 - rendered.get_height() / 2))
 
 
 class ClockTextModule(Module):
@@ -57,7 +64,14 @@ class ClockTextModule(Module):
         font = self.fit_font(ctx, text, w - 24, h - 16,
                              bool(self.spec.get("bold", False)), bool(self.spec.get("italic", False)))
         rendered = font.render(text, True, color)
-        surface.blit(rendered, (x + w / 2 - rendered.get_width() / 2, y + h / 2 - rendered.get_height() / 2))
+        align = self.spec.get("align", "center")
+        if align == "left":
+            tx = x + 16
+        elif align == "right":
+            tx = x + w - 16 - rendered.get_width()
+        else:
+            tx = x + w / 2 - rendered.get_width() / 2
+        surface.blit(rendered, (tx, y + h / 2 - rendered.get_height() / 2))
 
 
 class DotClock:
@@ -70,7 +84,8 @@ class DotClock:
         cw, chh = 6, 8
         total_w = len(chars) * cw - 1
         cols, rows = total_w, 7
-        pad = max(6, min(16, min(w, h) // 8))
+        from .base import content_pad_for
+        pad = content_pad_for(rect, ctx, spec)
         gw = (w - 2 * pad) / cols
         gh = (h - 2 * pad) / rows
         d = min(gw, gh) * float(spec.get("dot_size", 0.8))

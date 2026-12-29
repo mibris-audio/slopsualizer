@@ -130,15 +130,21 @@ LABELS = {
     "spectrum_ring": "3D spectrum ring",
 }
 
+TEXT_MODULE_TYPES = {"bpm", "input", "label", "song_timer", "clock_text",
+                     "marquee", "wave_text", "echo_text", "tapper"}
+
+
 def default_spec(mtype):
     base = {"type": mtype, "cell": {"col": 0, "row": 0, "col_span": 1, "row_span": 1},
             "panel_shape": "theme"}
+    if mtype not in TEXT_MODULE_TYPES and mtype not in ("separator", "panel"):
+        base["scale"] = 1.0
     defaults = {
         "oscilloscope": {"color": "accent", "line_width": 3},
         "spectrogram": {"color": "accent2", "color2": "accent", "bins": 64},
         "song_progress": {"color": "accent"},
-        "song_timer": {"color": "text", "font_size": 36, "bold": False, "italic": False},
-        "clock_text": {"color": "text", "font_size": 48, "bold": False, "italic": False},
+        "song_timer": {"color": "text", "font_size": 36, "bold": False, "italic": False, "align": "center"},
+        "clock_text": {"color": "text", "font_size": 48, "bold": False, "italic": False, "align": "center"},
         "clock_dots": {"color": "accent", "color2": "accent2", "dot_size": 0.8},
         "song_dots": {"color": "accent", "color2": "accent2", "dot_size": 0.8},
         "input": {"color": "text", "font_size": 64, "align": "center", "bold": False, "italic": False},
@@ -154,7 +160,7 @@ def default_spec(mtype):
         "radial_bars": {"color": "accent", "bars": 48, "inner": 0.25, "outer": 0.48, "line_width": 3},
         "matrix_dots": {"color": "accent2", "cols": 16, "rows": 8, "dot_size": 8, "shape": "theme"},
         "vu": {"color": "accent", "color2": "accent2", "shape": "theme"},
-        "bpm": {"color": "text", "font_size": 48, "bold": False, "italic": False},
+        "bpm": {"color": "text", "font_size": 48, "bold": False, "italic": False, "align": "center"},
         "blink": {"color": "accent", "size": 0.5, "duty": 0.2, "shape": "theme"},
         "pulse": {"color": "accent2", "size": 0.35, "amount": 0.6, "decay": 4.0, "shape": "theme"},
         "spin": {"color": "accent", "size": 0.5, "turns_per_beat": 1.0, "shape": "theme"},

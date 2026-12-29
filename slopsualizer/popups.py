@@ -13,7 +13,7 @@ NUMERIC_FIELDS = {
     "cols": (4, 48), "rows": (2, 24), "inner": (0.05, 0.45), "outer": (0.2, 0.49),
     "radius": (0.1, 0.45), "trail": (0.0, 1.0), "beats": (2, 8), "swing": (0.0, 1.0),
     "lift": (0.0, 1.0), "spread": (0.1, 0.5), "speed": (10.0, 300.0), "amplitude": (0.05, 0.5),
-    "waves": (1.0, 6.0), "echoes": (2, 8), "tilt": (0.0, 1.2), "react": (0.0, 1.5), "depth": (0.01, 0.12), 
+    "waves": (1.0, 6.0), "echoes": (2, 8), "tilt": (0.0, 1.2), "react": (0.0, 1.5), "depth": (0.01, 0.12), "scale": (0.4, 1.0),
 }
 BOOL_FIELDS = {"bold", "italic", "enabled"}
 STR_FIELDS = {"align": ["center", "left", "right"],
@@ -130,8 +130,7 @@ def settings_widgets(renderer, x, y, w):
     return widgets
 
 
-TEXT_MODULE_TYPES = {"bpm", "input", "label", "song_timer", "clock_text",
-                     "marquee", "wave_text", "echo_text"}
+from .modules import TEXT_MODULE_TYPES
 
 
 def module_widgets(renderer, x, y, w, spec):
@@ -159,8 +158,9 @@ def module_widgets(renderer, x, y, w, spec):
             lo, hi = NUMERIC_FIELDS.get(key, (0, 100))
             if isinstance(value, float):
                 lo, hi = float(lo), float(hi)
+                step = 0.05 if key == "scale" else 0.1
                 widgets.append(Slider(x, cy, w, key, lo, hi, value,
-                                      lambda v, k=key: spec.__setitem__(k, float(v)), step=0.1))
+                                      lambda v, k=key: spec.__setitem__(k, float(v)), step=step))
             else:
                 widgets.append(Slider(x, cy, w, key, int(lo), int(hi), int(value),
                                       lambda v, k=key: spec.__setitem__(k, int(round(v)))))
