@@ -836,6 +836,40 @@ def test_scale_align_bpm_center():
     print("  scale slider / align options / bpm centering OK")
 
 
+def test_move_grab_offset_and_settings_sections():
+    cfg = Config.load(None)
+    pygame.init()
+    pygame.display.set_mode((1280, 720))
+    eng = fake_engine()
+    rt = RuntimeState(120)
+    resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
+    r = make_renderer_stub(cfg, eng, rt, resolver)
+    # grab module 0 in its middle cell, drop 2 cells right/down -> origin moves by 2
+    spec = r.config.modules[0]
+    c = spec["cell"]
+    r.config.data["auto_fit"] = False
+    r.hover_index = 0
+    r.drag = None
+    mid = r.cell_rect(c["col"] + c["col_span"] // 2, c["row"] + c["row_span"] // 2)
+    r._module_press((mid[0] + 5, mid[1] + 5))
+    assert r.drag and r.drag["kind"] == "move"
+    off = r.drag["off"]
+    assert off == (c["col_span"] // 2, c["row_span"] // 2), f"grab offset {off}"
+    target = r.cell_rect(c["col"] + 2 + off[0], c["row"] + 2 + off[1])
+    r._drop((target[0] + 5, target[1] + 5))
+    assert spec["cell"]["col"] == c["col"] + 2 and spec["cell"]["row"] == c["row"] + 2, \
+        f"module must move by clicked-cell delta, got {spec['cell']}"
+    assert spec["cell"]["col_span"] == c["col_span"], "span preserved on move"
+    # settings has section headers
+    from slopsualizer.popups import settings_widgets
+    ws = settings_widgets(r, 0, 0, 580)
+    texts = [getattr(w, "text", "") for w in ws if w.__class__.__name__ == "Label"]
+    for section in ("AUDIO", "PLAYBACK & DEVICE", "WINDOW, GRID & PANELS", "THEME", "COLOR OVERRIDES", "GRID (16:9)"):
+        assert section in texts, f"missing settings section {section}"
+    pygame.quit()
+    print("  grab-offset move + settings sections OK")
+
+
 if __name__ == "__main__":
     print("== per-module draw/popup test ==")
     test_every_module_draws_and_has_popup()
@@ -874,6 +908,8 @@ if __name__ == "__main__":
     test_panel_shape_empty_module_autofit()
     print("== scale/align/bpm ==")
     test_scale_align_bpm_center()
+    print("== move offset + settings sections ==")
+    test_move_grab_offset_and_settings_sections()
     print("FULL TEST PASSED")
 
 

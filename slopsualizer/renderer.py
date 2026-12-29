@@ -729,7 +729,10 @@ class Renderer:
         if corner is not None:
             self.drag = {"kind": "resize", "index": self.hover_index, "corner": corner}
             return
-        self.drag = {"kind": "move", "index": self.hover_index}
+        cell = self.module_specs[self.hover_index]["cell"]
+        ccol, crow = self.cell_at(*pos)
+        self.drag = {"kind": "move", "index": self.hover_index,
+                     "off": (ccol - cell["col"], crow - cell["row"])}
 
     def _drop(self, pos):
         if self.drag is None:
@@ -761,6 +764,9 @@ class Renderer:
                 if drag["kind"] == "resize":
                     new_cell = self._prospective_cell(spec, drag.get("corner", "br"), col, row)
                 else:
+                    off = drag.get("off", (0, 0))
+                    col = max(0, min(grid["cols"] - 1, col - off[0]))
+                    row = max(0, min(grid["rows"] - 1, row - off[1]))
                     new_cell = {
                         "col": col, "row": row,
                         "col_span": min(old_cell.get("col_span", 1), grid["cols"] - col),
@@ -848,7 +854,7 @@ class Renderer:
             self.screen.blit(glow, cr.topleft)
             pygame.draw.rect(self.screen, (*self.resolve_color(None, "accent", "accent"), 70),
                              cr, width=1, border_radius=6)
-        hot_bottom = self.mouse[1] > h - 70 or self.shelf_open
+        hot_bottom = True  # shelf tab (and its search bar) always visible
         if hot_bottom:
             tab = self._shelf_tab_rect()
             pygame.draw.rect(self.screen, self.resolve_color(None, "panel", "panel"), tab, border_radius=8)
@@ -882,7 +888,9 @@ class Renderer:
             for kind, label, ir in self._shelf_abs_entries():
                 if kind == "header":
                     t = hf.render(label.upper(), True, self.resolve_color(None, "accent", "accent"))
-                    self.screen.blit(t, (ir.x, ir.y))
+                    self.screen.blit(t, (ir.x, ir.y))  # left-aligned
+                    pygame.draw.line(self.screen, (*self.resolve_color(None, "accent", "accent"), 90),
+                                     (ir.x, ir.bottom + 2), (ir.x + 180, ir.bottom + 2), 1)
                     continue
                 if dragging_new:
                     item_surf = pygame.Surface(ir.size, pygame.SRCALPHA)
@@ -1026,16 +1034,28 @@ class Renderer:
             w, h = self.screen.get_size()
             cw = (w - 2 * margin - (grid["cols"] - 1) * gap) / grid["cols"]
             ch = (h - 2 * margin - (grid["rows"] - 1) * gap) / grid["rows"]
-            cell_rect = pygame.Rect(int(margin + col * (cw + gap)), int(margin + row * (ch + gap)),
-                                    int(cw), int(ch))
-            ghost = pygame.Surface((cell_rect.width, cell_rect.height), pygame.SRCALPHA)
+            if self.drag.get("kind") == "move":
+                spec = self.module_specs[self.drag["index"]]
+                off = self.drag.get("off", (0, 0))
+                col = max(0, min(grid["cols"] - 1, col - off[0]))
+                row = max(0, min(grid["rows"] - 1, row - off[1]))
+                cw_span = min(spec["cell"].get("col_span", 1), grid["cols"] - col)
+                ch_span = min(spec["cell"].get("row_span", 1), grid["rows"] - row)
+            else:
+                cw_span, ch_span = 1, 1
+            px = margin + col * (cw + gap)
+            py = margin + row * (ch + gap)
+            pw = cw_span * cw + (cw_span - 1) * gap
+            ph = ch_span * ch + (ch_span - 1) * gap
+            cell_rect = pygame.Rect(int(px), int(py), int(pw), int(ph))
+            ghost = pygame.Surface((max(1, cell_rect.width), max(1, cell_rect.height)), pygame.SRCALPHA)
             ghost.fill((*self.resolve_color(None, "accent", "accent"), 60))
             pygame.draw.rect(ghost, self.resolve_color(None, "accent", "accent"),
                              ghost.get_rect(), width=2, border_radius=10)
             self.screen.blit(ghost, cell_rect.topleft)
             f = self.ui_font(18)
             label = LABELS.get(self.drag.get("type", ""), "move")
-            t = f.render(label, True, self.resolve_color(None, "text", "text"))
+            t = f.render(f"{label}  {cw_span}x{ch_span}", True, self.resolve_color(None, "text", "text"))
             self.screen.blit(t, (self.mouse[0] + 14, self.mouse[1] + 10))
 
     def _draw_popup(self, ctx):
