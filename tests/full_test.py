@@ -145,8 +145,10 @@ def test_integration_loop():
             time.sleep(0.4)
             assert r.shelf_open
             item = r._shelf_abs_items()[0][1]
+            fc = r.free_cell()
+            fx, fy = r.cell_rect(fc[0], fc[1])[:2]
             move(item.centerx, item.centery); down(item.centerx, item.centery)  # grab first shelf item
-            move(W // 2, 200); up(W // 2, 200)  # drop on grid
+            move(fx + 10, fy + 10); up(fx + 10, fy + 10)  # drop on a free grid cell
             time.sleep(0.3)
             n_after_add = len(r.config.modules)
             gear = r._top_buttons()["gear"]
@@ -530,6 +532,31 @@ def test_module_font_and_settings_reset():
     print("  per-module font (global override) + settings reset OK")
 
 
+def test_new_module_collision_refused():
+    cfg = Config.load(None)
+    pygame.init()
+    pygame.display.set_mode((640, 400))
+    eng = fake_engine()
+    rt = RuntimeState(120)
+    resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
+    r = make_renderer_stub(cfg, eng, rt, resolver)
+    r.config.data["auto_fit"] = True
+    n0 = len(r.config.modules)
+    target = r.config.modules[0]["cell"]
+    col, row = target["col"], target["row"]
+    r.drag = {"kind": "new", "type": "bars"}
+    r._drop((r.cell_rect(col, row)[0] + 5, r.cell_rect(col, row)[1] + 5))
+    assert len(r.config.modules) == n0, "drop onto occupied cell must be refused"
+    assert 0 in r.error_pulse, "occupying module must pulse red"
+    # with overlapping allowed, the drop goes through
+    r.config.data["auto_fit"] = False
+    r.drag = {"kind": "new", "type": "bars"}
+    r._drop((r.cell_rect(col, row)[0] + 5, r.cell_rect(col, row)[1] + 5))
+    assert len(r.config.modules) == n0 + 1, "overlap allowed must accept the drop"
+    pygame.quit()
+    print("  new-module collision refusal + pulse OK")
+
+
 if __name__ == "__main__":
     print("== per-module draw/popup test ==")
     test_every_module_draws_and_has_popup()
@@ -556,6 +583,8 @@ if __name__ == "__main__":
     test_title_keeps_extension()
     print("== module font + settings buttons ==")
     test_module_font_and_settings_reset()
+    print("== collision refusal ==")
+    test_new_module_collision_refused()
     print("FULL TEST PASSED")
 
 

@@ -112,7 +112,12 @@ class Renderer:
 
     def free_cell(self):
         grid = self.config.grid
-        used = {(m["cell"]["col"], m["cell"]["row"]) for m in self.config.modules}
+        used = set()
+        for m in self.config.modules:
+            c = m["cell"]
+            for cc in range(c["col"], c["col"] + c.get("col_span", 1)):
+                for rr in range(c["row"], c["row"] + c.get("row_span", 1)):
+                    used.add((cc, rr))
         for r in range(grid["rows"]):
             for c in range(grid["cols"]):
                 if (c, r) not in used:
@@ -705,9 +710,12 @@ class Renderer:
             if drag["kind"] == "new":
                 spec = default_spec(drag["type"])
                 cell = {"col": col, "row": row, "col_span": 1, "row_span": 1}
-                if refuse and any(self._cells_overlap(cell, m["cell"]) for m in self.config.modules):
-                    col, row = self.free_cell()
-                    cell = {"col": col, "row": row, "col_span": 1, "row_span": 1}
+                if refuse:
+                    blocker = next((i for i, m in enumerate(self.config.modules)
+                                    if self._cells_overlap(cell, m["cell"])), None)
+                    if blocker is not None:
+                        self.error_pulse[blocker] = self._now()
+                        return
                 spec["cell"] = cell
                 self.config.modules.append(spec)
                 self.rebuild_modules()
