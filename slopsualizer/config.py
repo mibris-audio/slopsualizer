@@ -32,7 +32,7 @@ DEFAULT_CONFIG = {
         "color2": "accent",
         "font_size": 72,
         "echoes": 5,
-        "bold": True,
+        "bold": False,
         "italic": False
     },
     {
@@ -70,7 +70,7 @@ DEFAULT_CONFIG = {
         "color": "text",
         "font_size": 44,
         "align": "center",
-        "bold": True,
+        "bold": False,
         "italic": False
     },
     {
@@ -107,7 +107,7 @@ DEFAULT_CONFIG = {
         },
         "color": "text",
         "font_size": 40,
-        "bold": True,
+        "bold": False,
         "italic": False
     },
     {
