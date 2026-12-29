@@ -142,6 +142,7 @@ def main():
     r.shelf_search = TextInput(16, 0, 240, "search modules", "", lambda v: None)
     r._popup_key = None
     r.pause_hover = 0.0
+    r.stop_hover = 0.0
     r.error_pulse = {}
     r.settle = {}
     r.win = None

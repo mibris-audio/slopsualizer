@@ -97,6 +97,7 @@ def make_renderer_stub(cfg, eng, rt, resolver):
     r.gear_hover = 0.0
     r.quit_hover = 0.0
     r.pause_hover = 0.0
+    r.stop_hover = 0.0
     r.settle = {}
     r.error_pulse = {}
     r._module_errors = {}
@@ -268,7 +269,7 @@ def test_clear_reset_glow():
     r.reset_preset()
     assert len(r.config.modules) == n, "reset should restore the initial preset"
     btns = r._top_buttons()
-    assert set(btns) == {"pause", "clear", "reset", "gear", "quit"}
+    assert set(btns) == {"stop", "pause", "clear", "reset", "gear", "quit"}
     assert btns["clear"].left > btns["pause"].right and btns["reset"].left > btns["clear"].right
     r.mouse = (100, 100)
     r._draw_hud(SimpleNamespace_ctx(cfg, eng, rt, resolver))
@@ -342,6 +343,66 @@ def test_playback_callback_and_timer_fmt():
     assert abs(eng.elapsed_time() - eng.position / 44100) < 1e-6
     print("  playback callback + progress/timer math OK")
 
+def test_stop_countdown_refresh_alpha_toggle():
+    import numpy as np, soundfile as sf, tempfile, os
+    from slopsualizer.audio_engine import AudioEngine
+    path = os.path.join(tempfile.mkdtemp(), "t.wav")
+    sf.write(path, np.zeros((44100 * 2, 2), dtype=np.float32), 44100)
+    eng = AudioEngine(mode="file", path=path)
+    eng._sd = type("SD", (), {"CallbackStop": type("CS", (Exception,), {})})()
+    eng._open_file()
+    eng.samplerate = eng._file.samplerate
+    eng.ring = np.zeros(8192, dtype=np.float32)
+    out = np.zeros((1024, 2), dtype=np.float32)
+    for _ in range(50):
+        try:
+            eng._playback_callback(out, 1024, None, None)
+        except eng._sd.CallbackStop:
+            break
+    assert eng.position > 0
+    eng.stop_playback()
+    assert eng.position == 0 and not eng.finished, "stop must rewind to start"
+    assert eng._file.tell() == 0
+
+    cfg = Config.load(None)
+    pygame.init()
+    pygame.display.set_mode((640, 400))
+    eng2 = fake_engine()
+    rt = RuntimeState(120)
+    resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
+    r = make_renderer_stub(cfg, eng2, rt, resolver)
+    r.mouse = (0, 0)
+    btns = r._top_buttons()
+    assert "stop" in btns, "stop button must exist next to pause"
+    assert btns["stop"].right <= btns["pause"].left
+    # right-click pause opens countdown menu
+    r.popup = {"kind": "countdown"}
+    r._draw_popup(type("C", (), {"engine": eng2})())
+    assert hasattr(r, "_cd_rects") and len(r._cd_rects) == 4
+    r._click(r._cd_rects["10"].center)
+    assert cfg.data["audio"]["countdown"] == 10, "countdown menu must set audio.countdown"
+    assert r.popup is None
+    # panel alpha toggle persists through settings_widgets (regression: closure bug)
+    from slopsualizer.popups import settings_widgets
+    ws = settings_widgets(r, 0, 0, 580)
+    tog = next(w for w in ws if getattr(w, "label", "") == "override ALL panel alpha")
+    tog.on_change(True)
+    assert cfg.data["overrides"]["panel_alpha_on"] is True
+    tog.on_change(False)
+    assert cfg.data["overrides"]["panel_alpha_on"] is False
+    # refresh_files re-scans the assets folder
+    r.browse_folder = tempfile.mkdtemp()
+    r.refresh_files()
+    open(os.path.join(r.browse_folder, "a.wav"), "w").close()
+    assert r.audio_files() == ["a.wav"]
+    assert r.audio_files() == ["a.wav"], "second call must use cache"
+    r.refresh_files()
+    open(os.path.join(r.browse_folder, "b.mp3"), "w").close()
+    assert r.audio_files() == ["a.wav", "b.mp3"], "refresh must re-scan"
+    pygame.quit()
+    print("  stop/countdown-menu/alpha-toggle/refresh OK")
+
+
 if __name__ == "__main__":
     print("== per-module draw/popup test ==")
     test_every_module_draws_and_has_popup()
@@ -358,6 +419,8 @@ if __name__ == "__main__":
     test_countdown_only()
     print("== clear/reset + grid glow ==")
     test_clear_reset_glow()
+    print("== stop/countdown/refresh/alpha ==")
+    test_stop_countdown_refresh_alpha_toggle()
     print("FULL TEST PASSED")
 
 

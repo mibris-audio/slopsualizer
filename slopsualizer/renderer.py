@@ -55,11 +55,13 @@ class Renderer:
                                       lambda v: setattr(self, "shelf_query", v))
         self._popup_key = None
         self.pause_hover = 0.0
+        self.stop_hover = 0.0
         self.audio_status = ""
         self.drop_status = ""
         self.drop_status_t = 0.0
         self.browse_open = False
-        self.browse_folder = "."
+        self.browse_folder = "assets/audio"
+        self._files_cache = None
 
     def apply_window_mode(self, mode):
         self.config.data["window_mode"] = mode
@@ -242,12 +244,20 @@ class Renderer:
     def select_audio_file(self, name):
         self.set_audio_path(os.path.join(self.browse_folder, name))
 
+    def refresh_files(self):
+        self._files_cache = None
+
     def audio_files(self):
+        cache = getattr(self, "_files_cache", None)
+        if cache is not None:
+            return cache
         exts = (".mp3", ".wav", ".flac", ".ogg", ".m4a")
         try:
-            return sorted(f for f in os.listdir(self.browse_folder) if f.lower().endswith(exts))
+            cache = sorted(f for f in os.listdir(self.browse_folder) if f.lower().endswith(exts))
         except OSError:
-            return []
+            cache = []
+        self._files_cache = cache
+        return cache
 
     def audio_devices(self):
         import sys
@@ -356,6 +366,9 @@ class Renderer:
                             self.close_popup()
                         else:
                             running = False
+                elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 3:
+                    if self._top_buttons()["pause"].collidepoint(event.pos):
+                        self.popup = {"kind": "countdown"}
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                     clicked = self._click(event.pos)
                     if clicked == "quit":
@@ -469,6 +482,15 @@ class Renderer:
 
     def _click(self, pos):
         if self.popup is not None:
+            if self.popup.get("kind") == "countdown":
+                hit = False
+                for secs, rect in getattr(self, "_cd_rects", {}).items():
+                    if rect.collidepoint(pos):
+                        self.config.data.setdefault("audio", {})["countdown"] = int(secs)
+                        hit = True
+                        break
+                self.close_popup()
+                return True
             if self.popup_close_rect is not None and self.popup_close_rect.collidepoint(pos):
                 self.close_popup()
             return True
@@ -484,9 +506,9 @@ class Renderer:
             self.popup = {"kind": "settings"}
             return True
         for name, rect in self._top_buttons().items():
-            if name in ("pause", "clear", "reset") and rect.collidepoint(pos):
+            if name in ("pause", "clear", "reset", "stop") and rect.collidepoint(pos):
                 {"pause": self._toggle_pause, "clear": self.clear_modules,
-                 "reset": self.reset_preset}[name]()
+                 "reset": self.reset_preset, "stop": self.engine.stop_playback}[name]()
                 return True
         if self.shelf_open and self._shelf_close_rect().collidepoint(pos):
             self.shelf_open = False
@@ -509,7 +531,8 @@ class Renderer:
 
     def _top_buttons(self):
         w = self.screen.get_width()
-        return {"pause": pygame.Rect(w - 228, 8, 36, 36),
+        return {"stop": pygame.Rect(w - 272, 8, 36, 36),
+                "pause": pygame.Rect(w - 228, 8, 36, 36),
                 "clear": pygame.Rect(w - 184, 8, 36, 36),
                 "reset": pygame.Rect(w - 140, 8, 36, 36),
                 "gear": pygame.Rect(w - 96, 8, 36, 36),
@@ -762,11 +785,18 @@ class Renderer:
         self.gear_hover += ((1.0 if buttons["gear"].inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.gear_hover) * 0.25
         self.quit_hover += ((1.0 if buttons["quit"].inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.quit_hover) * 0.25
         self.pause_hover += ((1.0 if buttons["pause"].inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.pause_hover) * 0.25
+        self.stop_hover += ((1.0 if buttons["stop"].inflate(50, 50).collidepoint(self.mouse) else 0.0) - self.stop_hover) * 0.25
         self.extra_hover = getattr(self, "extra_hover", {})
         for n in ("clear", "reset"):
             tgt = 1.0 if buttons[n].inflate(50, 50).collidepoint(self.mouse) else 0.0
             self.extra_hover[n] = self.extra_hover.get(n, 0.0) + (tgt - self.extra_hover.get(n, 0.0)) * 0.25
         col = self.resolve_color(None, "text", "text")
+        if self.stop_hover > 0.05:
+            a = int(255 * min(1.0, self.stop_hover * 1.6))
+            surf = pygame.Surface((36, 36), pygame.SRCALPHA)
+            pygame.draw.rect(surf, (*col, a), (4, 4, 28, 28), width=3, border_radius=8)
+            pygame.draw.rect(surf, (*col, a), (12, 12, 12, 12), border_radius=3)
+            self.screen.blit(surf, buttons["stop"].topleft)
         if self.pause_hover > 0.05:
             a = int(255 * min(1.0, self.pause_hover * 1.6))
             surf = pygame.Surface((36, 36), pygame.SRCALPHA)
@@ -777,6 +807,9 @@ class Renderer:
                 pygame.draw.rect(surf, (*col, a), (12, 11, 5, 14))
                 pygame.draw.rect(surf, (*col, a), (20, 11, 5, 14))
             self.screen.blit(surf, buttons["pause"].topleft)
+            fh = self.ui_font(11)
+            hint = fh.render("right-click: countdown", True, (*col, 150))
+            self.screen.blit(hint, (buttons["pause"].centerx - hint.get_width() // 2, buttons["pause"].bottom + 4))
         f = self.ui_font(13)
         for name, label in (("clear", "CLR"), ("reset", "RST")):
             hv = self.extra_hover.get(name, 0.0)
@@ -872,6 +905,32 @@ class Renderer:
 
     def _draw_popup(self, ctx):
         w, h = self.screen.get_size()
+        if self.popup.get("kind") == "countdown":
+            self.popup_widgets = []
+            mw, mh = 180, 4 * 34 + 44
+            mx = max(8, w - 272 - mw + 36)
+            my = 52
+            accent = self.resolve_color(None, "accent", "accent")
+            text = self.resolve_color(None, "text", "text")
+            pygame.draw.rect(self.screen, (24, 24, 32), (mx, my, mw, mh), border_radius=12)
+            pygame.draw.rect(self.screen, accent, (mx, my, mw, mh), width=1, border_radius=12)
+            f = self.ui_font(15)
+            t = f.render("countdown before play", True, text)
+            self.screen.blit(t, (mx + 12, my + 10))
+            cur = int(self.config.data.get("audio", {}).get("countdown", 0) or 0)
+            self._cd_rects = {}
+            for i, secs in enumerate((0, 5, 10, 15)):
+                r = pygame.Rect(mx + 12, my + 34 + i * 34, mw - 24, 28)
+                self._cd_rects[str(secs)] = r
+                hov = r.collidepoint(self.mouse)
+                pygame.draw.rect(self.screen, accent if secs == cur else (38, 38, 50),
+                                 r, border_radius=8)
+                if hov:
+                    pygame.draw.rect(self.screen, accent, r, width=1, border_radius=8)
+                label = "no countdown" if secs == 0 else f"{secs} seconds"
+                t = f.render(label, True, text)
+                self.screen.blit(t, (r.centerx - t.get_width() // 2, r.centery - t.get_height() // 2))
+            return
         overlay = pygame.Surface((w, h), pygame.SRCALPHA)
         overlay.fill((0, 0, 0, 140))
         self.screen.blit(overlay, (0, 0))
