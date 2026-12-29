@@ -27,7 +27,6 @@ from .text_extra import EchoTextModule, MarqueeModule, WaveTextModule
 from .input import InputModule
 from .separator import SeparatorModule
 from .panel import PanelModule
-from .transparency import TransparencyModule
 from .vu import VuModule
 from .wave_dots import WaveDotsModule
 
@@ -42,7 +41,6 @@ REGISTRY = {
     "input": InputModule,
     "separator": SeparatorModule,
     "panel": PanelModule,
-    "transparency": TransparencyModule,
     "label": LabelModule,
     "bars": BarsModule,
     "spectrum_line": SpectrumLineModule,
@@ -93,7 +91,6 @@ LABELS = {
     "input": "Song title (file name)",
     "separator": "Separator line",
     "panel": "Empty panel",
-    "transparency": "Transparency window",
     "label": "Custom text",
     "bars": "EQ bars",
     "spectrum_line": "Spectrum curve",
@@ -154,14 +151,14 @@ CATEGORIES = {
     "input": "Text", "label": "Text", "marquee": "Text", "wave_text": "Text", "echo_text": "Text",
     "song_progress": "Song & Clock", "song_timer": "Song & Clock", "song_dots": "Song & Clock",
     "clock_text": "Song & Clock", "clock_dots": "Song & Clock",
-    "image": "Utility", "separator": "Utility", "panel": "Utility", "transparency": "Utility",
+    "image": "Utility", "separator": "Utility", "panel": "Utility",
 }
 
 
 def default_spec(mtype):
     base = {"type": mtype, "cell": {"col": 0, "row": 0, "col_span": 1, "row_span": 1},
             "panel_shape": "theme"}
-    if mtype not in TEXT_MODULE_TYPES and mtype not in ("separator", "panel", "transparency"):
+    if mtype not in TEXT_MODULE_TYPES and mtype not in ("separator", "panel"):
         base["scale"] = 1.0
     defaults = {
         "oscilloscope": {"color": "accent", "line_width": 3},
@@ -174,7 +171,6 @@ def default_spec(mtype):
         "input": {"color": "text", "font_size": 64, "align": "center", "bold": False, "italic": False},
         "separator": {"color": "accent", "color2": "accent2", "orientation": "horizontal", "line_width": 4, "panel_alpha": 0},
         "panel": {},
-        "transparency": {"color": "text"},
         "label": {"text": "text", "color": "text", "color2": "accent", "font_size": 40,
                   "align": "center", "bold": False, "italic": False, "effect": "none"},
         "bars": {"color": "accent", "color2": "", "bars": 32, "shape": "theme"},

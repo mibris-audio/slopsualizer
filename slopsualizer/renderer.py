@@ -27,8 +27,6 @@ class Renderer:
         pygame.init()
         pygame.event.set_allowed(None)
         self.win = None
-        self._pixel_alpha = False
-        self._holes = []
         self.apply_window_mode(self.config.data.get("window_mode", "borderless"))
         self.clock = pygame.time.Clock()
         self.fonts = {}
@@ -71,32 +69,18 @@ class Renderer:
     def apply_window_mode(self, mode):
         self.config.data["window_mode"] = mode
         w, h = self.config.window["width"], self.config.window["height"]
-        want_alpha = bool(getattr(self, "_holes", [])) and mode != "fullscreen"
         if self.win is not None:
             self.win.destroy()
-            self.win = None
-        self._pixel_alpha = False
-        if want_alpha:
-            flags = pygame.SRCALPHA | (pygame.NOFRAME if mode == "borderless" else pygame.RESIZABLE)
-            self.screen = pygame.display.set_mode((w, h), flags)
-            self._pixel_alpha = True
+        if mode == "fullscreen":
+            self.win = pygame.Window(size=(w, h))
+            self.win.set_fullscreen(True)
+        elif mode == "windowed":
+            self.win = pygame.Window(size=(w, h), resizable=True)
         else:
-            if mode == "fullscreen":
-                self.win = pygame.Window(size=(w, h))
-                self.win.set_fullscreen(True)
-            elif mode == "windowed":
-                self.win = pygame.Window(size=(w, h), resizable=True)
-            else:
-                self.win = pygame.Window(size=(w, h), borderless=True)
-            self.screen = self.win.get_surface()
+            self.win = pygame.Window(size=(w, h), borderless=True)
+        self.screen = self.win.get_surface()
         self.reload_background()
         self.rebuild_modules()
-
-    def _sync_holes(self):
-        self._holes = [rect for (mod, rect), spec in zip(self.modules, self.module_specs)
-                       if spec.get("type") == "transparency"]
-        if bool(self._holes) != getattr(self, "_pixel_alpha", False):
-            self.apply_window_mode(self.config.data.get("window_mode", "borderless"))
 
     def set_sensitivity(self, value):
         self.config.data["sensitivity"] = float(value)
@@ -169,7 +153,6 @@ class Renderer:
             cls = REGISTRY.get(spec["type"])
             if cls is not None:
                 self.modules.append((cls(spec), rect))
-        self._sync_holes()
 
     def _scan_fonts(self, fonts_dir):
         found = []
@@ -437,8 +420,7 @@ class Renderer:
                     elif not clicked:
                         if self._corner_resize_zone(event.pos):
                             self.drag = {"kind": "winresize"}
-                        elif (self.win is not None
-                              and self.config.data.get("window_mode") == "borderless"
+                        elif (self.config.data.get("window_mode") == "borderless"
                               and event.pos[1] <= 30):
                             pos = self.win.position
                             self.drag = {"kind": "winmove",
@@ -450,7 +432,7 @@ class Renderer:
                 elif event.type in (getattr(pygame, "WINDOWENTER", -98), pygame.MOUSEMOTION):
                     self.mouse_inside = True
                 elif event.type == pygame.MOUSEMOTION:
-                    if self.win is not None and self.drag and self.drag.get("kind") == "winmove":
+                    if self.drag and self.drag.get("kind") == "winmove":
                         g = self.drag["grab"]
                         self.win.position = (event.pos[0] + g[0], event.pos[1] + g[1])
                     elif self.drag and self.drag.get("kind") == "winresize":
@@ -534,13 +516,7 @@ class Renderer:
             self._draw_hud(ctx)
             if self.popup is not None:
                 self._draw_popup(ctx)
-            if self._pixel_alpha:
-                for hole in self._holes:
-                    pygame.draw.rect(self.screen, (0, 0, 0, 0), pygame.Rect(hole))
-            if self.win is not None:
-                self.win.flip()
-            else:
-                pygame.display.flip()
+            self.win.flip()
         pygame.quit()
 
     def _update_hover(self):
@@ -580,10 +556,7 @@ class Renderer:
             return True
         if btns["mini"].collidepoint(pos):
             try:
-                if self.win is not None:
-                    self.win.minimize()
-                else:
-                    pygame.display.iconify()
+                self.win.minimize()
             except Exception:
                 pygame.display.iconify()
             return True
@@ -823,9 +796,9 @@ class Renderer:
                 continue
             if y > 80:
                 y += 10
+            x = 20  # headers always snap to the left edge
             entries.append(("header", cat, pygame.Rect(x, y, 200, 22)))
             y += 30
-            x = 20
             for mtype in cat_types:
                 label = LABELS.get(mtype, mtype)
                 tw = f.render(label, True, (255, 255, 255)).get_width()
@@ -881,7 +854,7 @@ class Renderer:
             self.screen.blit(glow, cr.topleft)
             pygame.draw.rect(self.screen, (*self.resolve_color(None, "accent", "accent"), 70),
                              cr, width=1, border_radius=6)
-        hot_bottom = True  # shelf tab (and its search bar) always visible
+        hot_bottom = self.mouse[1] > h - 70 or self.shelf_open
         if hot_bottom:
             tab = self._shelf_tab_rect()
             pygame.draw.rect(self.screen, self.resolve_color(None, "panel", "panel"), tab, border_radius=8)
@@ -905,6 +878,15 @@ class Renderer:
             x = f0.render("x", True, self.resolve_color(None, "background", "#000000"))
             self.screen.blit(x, (cr.centerx - x.get_width() // 2, cr.centery - x.get_height() // 2))
             self.shelf_search.rect = pygame.Rect(16, r.top + 14, 260, 34)
+            self.shelf_search.label = ""
+            # constant outline so the search bar is always visible
+            pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"),
+                             self.shelf_search.rect, width=1, border_radius=8)
+            if not self.shelf_search.value and not self.shelf_search.focused:
+                ph = self.ui_font(15).render("search modules", True,
+                                              (*self.resolve_color(None, "text", "text"), 120))
+                self.screen.blit(ph, (self.shelf_search.rect.x + 10,
+                                     self.shelf_search.rect.centery - ph.get_height() // 2))
             colors = {"panel2": self.resolve_color(None, "panel", "panel"),
                       "text": self.resolve_color(None, "text", "text"),
                       "muted": (154, 154, 173), "accent": self.resolve_color(None, "accent", "accent")}
