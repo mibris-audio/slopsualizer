@@ -297,9 +297,9 @@ def test_playback_callback_and_timer_fmt():
         except eng._sd.CallbackStop:
             break
     assert eng.position >= 44100 - 1024, eng.position
-    assert 0 < eng.progress() <= 1.0
+    assert 0 < eng.progress() <= 1.0, eng.progress()
     assert abs(eng.duration() - 1.0) < 0.01
-    assert abs(eng.elapsed_time() - 50 * 1024 / 44100) < 0.01
+    assert abs(eng.elapsed_time() - eng.position / 44100) < 1e-6
     print("  playback callback + progress/timer math OK")
 
 if __name__ == "__main__":
