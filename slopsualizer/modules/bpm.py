@@ -19,7 +19,14 @@ class BpmModule(Module):
         font = self.fit_font(ctx, label, w - 24, h - 16,
                              bool(self.spec.get("bold", False)), bool(self.spec.get("italic", False)))
         rendered = font.render(label, True, color)
-        surface.blit(rendered, (x + w / 2 - rendered.get_width() / 2, y + h / 2 - rendered.get_height() / 2 - 20))
+        align = self.spec.get("align", "center")
+        if align == "left":
+            tx = x + 16
+        elif align == "right":
+            tx = x + w - 16 - rendered.get_width()
+        else:
+            tx = x + w / 2 - rendered.get_width() / 2
+        surface.blit(rendered, (tx, y + h / 2 - rendered.get_height() / 2))
 
     def draw_hud(self, surface, rect, ctx):
         x, y, w, h = rect

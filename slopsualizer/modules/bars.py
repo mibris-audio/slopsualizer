@@ -9,7 +9,7 @@ class BarsModule(Module):
         bars = int(self.spec.get("bars", 32))
         color = ctx.resolve_color(self.spec, "color", "accent")
         color2 = ctx.resolve_color(self.spec, "color2", "") if self.spec.get("color2") else None
-        pad = max(10, min(24, min(w, h) // 4))
+        pad = self.content_pad(rect, ctx)
         inner_w = w - 2 * pad
         inner_h = h - 2 * pad
         spectrum = ctx.engine.get_spectrum(bars)

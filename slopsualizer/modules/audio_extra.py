@@ -12,7 +12,7 @@ class AreaScopeModule(Module):
         wave = ctx.engine.get_waveform(min(w, 2048))
         if wave.size < 2:
             return
-        pad = max(12, min(24, min(w, h) // 4))
+        pad = self.content_pad(rect, ctx)
         inner_w, inner_h = w - 2 * pad, h - 2 * pad
         steps = np.linspace(0, wave.size - 1, inner_w).astype(int)
         pts = [(x + pad + i, y + h / 2 - float(wave[steps[i]]) * inner_h / 2) for i in range(inner_w)]
@@ -29,7 +29,7 @@ class SpectrumAreaModule(Module):
         color = ctx.resolve_color(self.spec, "color", "accent2")
         bins = 128
         spectrum = ctx.engine.get_spectrum(bins)
-        pad = max(12, min(24, min(w, h) // 4))
+        pad = self.content_pad(rect, ctx)
         inner_w, inner_h = w - 2 * pad, h - 2 * pad
         steps = np.linspace(0, bins - 1, inner_w).astype(int)
         pts = [(x + pad + i, y + h - pad - float(spectrum[steps[i]]) * inner_h) for i in range(inner_w)]
@@ -56,7 +56,7 @@ class WaterfallModule(Module):
         x, y, w, h = rect
         c1 = ctx.resolve_color(self.spec, "color", "accent")
         c2 = ctx.resolve_color(self.spec, "color2", "accent2")
-        pad = max(10, min(24, min(w, h) // 4))
+        pad = self.content_pad(rect, ctx)
         inner_w, inner_h = w - 2 * pad, h - 2 * pad
         rows = min(len(self.history), int(inner_h))
         if rows == 0:
@@ -95,7 +95,7 @@ class PeakBarsModule(Module):
         spectrum = ctx.engine.get_spectrum(bars)
         color = ctx.resolve_color(self.spec, "color", "accent")
         peak_color = ctx.resolve_color(self.spec, "color2", "text")
-        pad = max(10, min(24, min(w, h) // 4))
+        pad = self.content_pad(rect, ctx)
         inner_w, inner_h = w - 2 * pad, h - 2 * pad
         gap = max(1, int(inner_w * 0.02))
         bar_w = (inner_w - gap * (bars - 1)) / bars
@@ -123,7 +123,7 @@ class WaveHistoryModule(Module):
         self.draw_panel(surface, rect, ctx)
         x, y, w, h = rect
         color = ctx.resolve_color(self.spec, "color", "accent")
-        pad = max(12, min(24, min(w, h) // 4))
+        pad = self.content_pad(rect, ctx)
         inner_w, inner_h = w - 2 * pad, h - 2 * pad
         n = min(len(self.history), inner_w)
         if n < 2:

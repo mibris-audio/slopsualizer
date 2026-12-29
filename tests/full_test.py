@@ -774,6 +774,60 @@ def test_panel_shape_empty_module_autofit():
     print("  panel shape / empty panel / separator alpha / auto-fit text OK")
 
 
+def test_scale_align_bpm_center():
+    from slopsualizer.popups import module_widgets
+    from slopsualizer.modules import TEXT_MODULE_TYPES
+    cfg = Config.load(None)
+    pygame.init()
+    pygame.display.set_mode((640, 400))
+    eng = fake_engine()
+    rt = RuntimeState(120)
+    resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
+    r = make_renderer_stub(cfg, eng, rt, resolver)
+    ctx = SimpleNamespace_ctx(cfg, eng, rt, resolver)
+    # scale slider on non-text modules, not on text/separator/panel
+    ws = module_widgets(r, 0, 0, 580, default_spec("bars"))
+    assert any(getattr(w, "label", "") == "scale" for w in ws), "bars needs a scale slider"
+    for t in ("separator", "panel", "label", "input", "bpm"):
+        ws = module_widgets(r, 0, 0, 580, default_spec(t))
+        assert not any(getattr(w, "label", "") == "scale" for w in ws), f"{t} must not have scale"
+    # align dropdown on text modules, default center
+    for t in ("bpm", "input", "label", "song_timer", "clock_text"):
+        spec = default_spec(t)
+        assert spec.get("align", "center") == "center"
+        ws = module_widgets(r, 0, 0, 580, spec)
+        assert any(getattr(w, "label", "") == "align" for w in ws), f"{t} needs align option"
+    # content_pad grows for tight shapes and smaller scale
+    spec = default_spec("bars")
+    m = REGISTRY["bars"](spec)
+    rect = (0, 0, 200, 200)
+    p_default = m.content_pad(rect, ctx)
+    spec["panel_shape"] = "star"
+    p_star = m.content_pad(rect, ctx)
+    assert p_star > p_default, "star shape must inset content more"
+    spec["scale"] = 0.6
+    p_small = m.content_pad(rect, ctx)
+    assert p_small > p_star, "lower scale must inset more"
+    # bpm text is vertically centered (no -20 offset): render and check text row band
+    spec = default_spec("bpm")
+    m = REGISTRY["bpm"](spec)
+    layer = pygame.Surface((200, 120), pygame.SRCALPHA)
+    m.draw(layer, (0, 0, 200, 120), ctx)
+    import numpy as np
+    al = pygame.surfarray.array_alpha(layer)
+    panel = np.array(cfg.resolve_color("panel")[:3])
+    arr = pygame.surfarray.array3d(layer)
+    fg = (al > 200) & (np.abs(arr.astype(int) - panel).max(axis=2) > 30)
+    xs, ys = np.nonzero(fg)  # surfarray is indexed [x, y]
+    assert len(ys) > 0
+    cy = (ys.min() + ys.max()) / 2
+    cx = (xs.min() + xs.max()) / 2
+    assert abs(cy - 60) < 15, f"bpm text should be vertically centered, got {cy}"
+    assert abs(cx - 100) < 15, f"bpm text should be horizontally centered, got {cx}"
+    pygame.quit()
+    print("  scale slider / align options / bpm centering OK")
+
+
 if __name__ == "__main__":
     print("== per-module draw/popup test ==")
     test_every_module_draws_and_has_popup()
@@ -810,6 +864,8 @@ if __name__ == "__main__":
     test_theme_presets_grid_separator()
     print("== panel shape + autofit ==")
     test_panel_shape_empty_module_autofit()
+    print("== scale/align/bpm ==")
+    test_scale_align_bpm_center()
     print("FULL TEST PASSED")
 
 

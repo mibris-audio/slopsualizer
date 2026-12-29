@@ -9,7 +9,7 @@ class MirrorScopeModule(Module):
         x, y, w, h = rect
         color = ctx.resolve_color(self.spec, "color", "accent2")
         width = max(1, int(self.spec.get("line_width", 2)))
-        pad = max(12, min(24, min(w, h) // 4))
+        pad = self.content_pad(rect, ctx)
         inner_w, inner_h = w - 2 * pad, h - 2 * pad
         wave = ctx.engine.get_waveform(max(inner_w * 4, 2048))
         if wave.size < 2:

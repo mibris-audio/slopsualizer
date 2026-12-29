@@ -17,7 +17,7 @@ class VuModule(Module):
     def draw(self, surface, rect, ctx):
         self.draw_panel(surface, rect, ctx)
         x, y, w, h = rect
-        pad = max(12, min(24, min(w, h) // 4))
+        pad = self.content_pad(rect, ctx)
         color = ctx.resolve_color(self.spec, "color", "accent")
         peak_color = ctx.resolve_color(self.spec, "color2", "accent2")
         bh = self.level * (h - 2 * pad)
