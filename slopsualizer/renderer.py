@@ -27,6 +27,8 @@ class Renderer:
         pygame.init()
         pygame.event.set_allowed(None)
         self.win = None
+        self._pixel_alpha = False
+        self._holes = []
         self.apply_window_mode(self.config.data.get("window_mode", "borderless"))
         self.clock = pygame.time.Clock()
         self.fonts = {}
@@ -69,18 +71,32 @@ class Renderer:
     def apply_window_mode(self, mode):
         self.config.data["window_mode"] = mode
         w, h = self.config.window["width"], self.config.window["height"]
+        want_alpha = bool(getattr(self, "_holes", [])) and mode != "fullscreen"
         if self.win is not None:
             self.win.destroy()
-        if mode == "fullscreen":
-            self.win = pygame.Window(size=(w, h))
-            self.win.set_fullscreen(True)
-        elif mode == "windowed":
-            self.win = pygame.Window(size=(w, h), resizable=True)
+            self.win = None
+        self._pixel_alpha = False
+        if want_alpha:
+            flags = pygame.SRCALPHA | (pygame.NOFRAME if mode == "borderless" else pygame.RESIZABLE)
+            self.screen = pygame.display.set_mode((w, h), flags)
+            self._pixel_alpha = True
         else:
-            self.win = pygame.Window(size=(w, h), borderless=True)
-        self.screen = self.win.get_surface()
+            if mode == "fullscreen":
+                self.win = pygame.Window(size=(w, h))
+                self.win.set_fullscreen(True)
+            elif mode == "windowed":
+                self.win = pygame.Window(size=(w, h), resizable=True)
+            else:
+                self.win = pygame.Window(size=(w, h), borderless=True)
+            self.screen = self.win.get_surface()
         self.reload_background()
         self.rebuild_modules()
+
+    def _sync_holes(self):
+        self._holes = [rect for (mod, rect), spec in zip(self.modules, self.module_specs)
+                       if spec.get("type") == "transparency"]
+        if bool(self._holes) != getattr(self, "_pixel_alpha", False):
+            self.apply_window_mode(self.config.data.get("window_mode", "borderless"))
 
     def set_sensitivity(self, value):
         self.config.data["sensitivity"] = float(value)
@@ -153,6 +169,7 @@ class Renderer:
             cls = REGISTRY.get(spec["type"])
             if cls is not None:
                 self.modules.append((cls(spec), rect))
+        self._sync_holes()
 
     def _scan_fonts(self, fonts_dir):
         found = []
@@ -420,7 +437,8 @@ class Renderer:
                     elif not clicked:
                         if self._corner_resize_zone(event.pos):
                             self.drag = {"kind": "winresize"}
-                        elif (self.config.data.get("window_mode") == "borderless"
+                        elif (self.win is not None
+                              and self.config.data.get("window_mode") == "borderless"
                               and event.pos[1] <= 30):
                             pos = self.win.position
                             self.drag = {"kind": "winmove",
@@ -432,7 +450,7 @@ class Renderer:
                 elif event.type in (getattr(pygame, "WINDOWENTER", -98), pygame.MOUSEMOTION):
                     self.mouse_inside = True
                 elif event.type == pygame.MOUSEMOTION:
-                    if self.drag and self.drag.get("kind") == "winmove":
+                    if self.win is not None and self.drag and self.drag.get("kind") == "winmove":
                         g = self.drag["grab"]
                         self.win.position = (event.pos[0] + g[0], event.pos[1] + g[1])
                     elif self.drag and self.drag.get("kind") == "winresize":
@@ -516,7 +534,13 @@ class Renderer:
             self._draw_hud(ctx)
             if self.popup is not None:
                 self._draw_popup(ctx)
-            self.win.flip()
+            if self._pixel_alpha:
+                for hole in self._holes:
+                    pygame.draw.rect(self.screen, (0, 0, 0, 0), pygame.Rect(hole))
+            if self.win is not None:
+                self.win.flip()
+            else:
+                pygame.display.flip()
         pygame.quit()
 
     def _update_hover(self):
@@ -556,7 +580,10 @@ class Renderer:
             return True
         if btns["mini"].collidepoint(pos):
             try:
-                self.win.minimize()
+                if self.win is not None:
+                    self.win.minimize()
+                else:
+                    pygame.display.iconify()
             except Exception:
                 pygame.display.iconify()
             return True
@@ -729,7 +756,10 @@ class Renderer:
         if corner is not None:
             self.drag = {"kind": "resize", "index": self.hover_index, "corner": corner}
             return
-        self.drag = {"kind": "move", "index": self.hover_index}
+        cell = self.module_specs[self.hover_index]["cell"]
+        ccol, crow = self.cell_at(*pos)
+        self.drag = {"kind": "move", "index": self.hover_index,
+                     "off": (ccol - cell["col"], crow - cell["row"])}
 
     def _drop(self, pos):
         if self.drag is None:
@@ -761,6 +791,9 @@ class Renderer:
                 if drag["kind"] == "resize":
                     new_cell = self._prospective_cell(spec, drag.get("corner", "br"), col, row)
                 else:
+                    off = drag.get("off", (0, 0))
+                    col = max(0, min(grid["cols"] - 1, col - off[0]))
+                    row = max(0, min(grid["rows"] - 1, row - off[1]))
                     new_cell = {
                         "col": col, "row": row,
                         "col_span": min(old_cell.get("col_span", 1), grid["cols"] - col),
@@ -848,7 +881,7 @@ class Renderer:
             self.screen.blit(glow, cr.topleft)
             pygame.draw.rect(self.screen, (*self.resolve_color(None, "accent", "accent"), 70),
                              cr, width=1, border_radius=6)
-        hot_bottom = self.mouse[1] > h - 70 or self.shelf_open
+        hot_bottom = True  # shelf tab (and its search bar) always visible
         if hot_bottom:
             tab = self._shelf_tab_rect()
             pygame.draw.rect(self.screen, self.resolve_color(None, "panel", "panel"), tab, border_radius=8)
@@ -882,7 +915,9 @@ class Renderer:
             for kind, label, ir in self._shelf_abs_entries():
                 if kind == "header":
                     t = hf.render(label.upper(), True, self.resolve_color(None, "accent", "accent"))
-                    self.screen.blit(t, (ir.x, ir.y))
+                    self.screen.blit(t, (ir.x, ir.y))  # left-aligned
+                    pygame.draw.line(self.screen, (*self.resolve_color(None, "accent", "accent"), 90),
+                                     (ir.x, ir.bottom + 2), (ir.x + 180, ir.bottom + 2), 1)
                     continue
                 if dragging_new:
                     item_surf = pygame.Surface(ir.size, pygame.SRCALPHA)
@@ -1026,16 +1061,28 @@ class Renderer:
             w, h = self.screen.get_size()
             cw = (w - 2 * margin - (grid["cols"] - 1) * gap) / grid["cols"]
             ch = (h - 2 * margin - (grid["rows"] - 1) * gap) / grid["rows"]
-            cell_rect = pygame.Rect(int(margin + col * (cw + gap)), int(margin + row * (ch + gap)),
-                                    int(cw), int(ch))
-            ghost = pygame.Surface((cell_rect.width, cell_rect.height), pygame.SRCALPHA)
+            if self.drag.get("kind") == "move":
+                spec = self.module_specs[self.drag["index"]]
+                off = self.drag.get("off", (0, 0))
+                col = max(0, min(grid["cols"] - 1, col - off[0]))
+                row = max(0, min(grid["rows"] - 1, row - off[1]))
+                cw_span = min(spec["cell"].get("col_span", 1), grid["cols"] - col)
+                ch_span = min(spec["cell"].get("row_span", 1), grid["rows"] - row)
+            else:
+                cw_span, ch_span = 1, 1
+            px = margin + col * (cw + gap)
+            py = margin + row * (ch + gap)
+            pw = cw_span * cw + (cw_span - 1) * gap
+            ph = ch_span * ch + (ch_span - 1) * gap
+            cell_rect = pygame.Rect(int(px), int(py), int(pw), int(ph))
+            ghost = pygame.Surface((max(1, cell_rect.width), max(1, cell_rect.height)), pygame.SRCALPHA)
             ghost.fill((*self.resolve_color(None, "accent", "accent"), 60))
             pygame.draw.rect(ghost, self.resolve_color(None, "accent", "accent"),
                              ghost.get_rect(), width=2, border_radius=10)
             self.screen.blit(ghost, cell_rect.topleft)
             f = self.ui_font(18)
             label = LABELS.get(self.drag.get("type", ""), "move")
-            t = f.render(label, True, self.resolve_color(None, "text", "text"))
+            t = f.render(f"{label}  {cw_span}x{ch_span}", True, self.resolve_color(None, "text", "text"))
             self.screen.blit(t, (self.mouse[0] + 14, self.mouse[1] + 10))
 
     def _draw_popup(self, ctx):
