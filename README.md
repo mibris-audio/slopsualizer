@@ -62,7 +62,7 @@ The display stays clean until you hover:
 
 ## Fonts
 
-Drop `.ttf`/`.otf` files into **`assets/fonts/`** (path editable in config and settings). The first font found is used for text modules; a specific one can be pinned via `theme_overrides.font`. A free monospace font (DejaVu Sans Mono, permissive license — see `assets/fonts/DejaVu-FONT-LICENSE.txt`) is bundled for all UI text.
+Drop `.ttf`/`.otf` files into **`assets/fonts/`** (path editable in config and settings); a specific one can be pinned via `theme_overrides.font`. Bundled free fonts (SIL OFL / permissive licenses, see the `*-LICENSE.txt` / `*-OFL.txt` files): **DejaVu Sans Mono** (all UI text, 4 styles) plus **VT323**, **Press Start 2P** and **Bangers** for text modules.
 
 ## Config file reference
 

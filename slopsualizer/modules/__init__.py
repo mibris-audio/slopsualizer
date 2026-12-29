@@ -143,7 +143,7 @@ def default_spec(mtype):
         "wave_dots": {"color": "accent", "dots": 32, "dot_size": 10, "shape": "theme"},
         "mirror_scope": {"color": "accent2", "line_width": 2},
         "radial_bars": {"color": "accent", "bars": 48, "inner": 0.25, "outer": 0.48, "line_width": 3},
-        "matrix_dots": {"color": "accent2", "cols": 16, "rows": 8, "dot_size": 6, "shape": "theme"},
+        "matrix_dots": {"color": "accent2", "cols": 16, "rows": 8, "dot_size": 8, "shape": "theme"},
         "vu": {"color": "accent", "color2": "accent2", "shape": "theme"},
         "bpm": {"color": "text", "font_size": 48, "bold": False, "italic": False},
         "blink": {"color": "accent", "size": 0.5, "duty": 0.2, "shape": "theme"},
