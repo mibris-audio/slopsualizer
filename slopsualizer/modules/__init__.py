@@ -26,6 +26,7 @@ from .spectrum_line import SpectrumLineModule
 from .text_extra import EchoTextModule, MarqueeModule, WaveTextModule
 from .input import InputModule
 from .separator import SeparatorModule
+from .panel import PanelModule
 from .vu import VuModule
 from .wave_dots import WaveDotsModule
 
@@ -39,6 +40,7 @@ REGISTRY = {
     "song_dots": SongDotsModule,
     "input": InputModule,
     "separator": SeparatorModule,
+    "panel": PanelModule,
     "label": LabelModule,
     "bars": BarsModule,
     "spectrum_line": SpectrumLineModule,
@@ -88,6 +90,7 @@ LABELS = {
     "song_dots": "Song timer (dots)",
     "input": "Song title (file name)",
     "separator": "Separator line",
+    "panel": "Empty panel",
     "label": "Custom text",
     "bars": "EQ bars",
     "spectrum_line": "Spectrum curve",
@@ -128,7 +131,8 @@ LABELS = {
 }
 
 def default_spec(mtype):
-    base = {"type": mtype, "cell": {"col": 0, "row": 0, "col_span": 1, "row_span": 1}}
+    base = {"type": mtype, "cell": {"col": 0, "row": 0, "col_span": 1, "row_span": 1},
+            "panel_shape": "theme"}
     defaults = {
         "oscilloscope": {"color": "accent", "line_width": 3},
         "spectrogram": {"color": "accent2", "color2": "accent", "bins": 64},
@@ -138,7 +142,8 @@ def default_spec(mtype):
         "clock_dots": {"color": "accent", "color2": "accent2", "dot_size": 0.8},
         "song_dots": {"color": "accent", "color2": "accent2", "dot_size": 0.8},
         "input": {"color": "text", "font_size": 64, "align": "center", "bold": False, "italic": False},
-        "separator": {"color": "accent", "color2": "accent2", "orientation": "horizontal", "line_width": 4},
+        "separator": {"color": "accent", "color2": "accent2", "orientation": "horizontal", "line_width": 4, "panel_alpha": 0},
+        "panel": {},
         "label": {"text": "text", "color": "text", "color2": "accent", "font_size": 40,
                   "align": "center", "bold": False, "italic": False, "effect": "none"},
         "bars": {"color": "accent", "color2": "", "bars": 32, "shape": "theme"},

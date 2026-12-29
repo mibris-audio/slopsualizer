@@ -64,7 +64,7 @@ THEMES = {
                          font="MajorMonoDisplay-Regular.ttf", shape="diamond", grid=(48, 27)),
     "ultraviolet": Theme(name="ultraviolet", background="#0b0014", panel="#1a0330",
                          panel_alpha=200, text="#f0e6ff", accent="#a855f7", accent2="#22d3ee",
-                         font="Silkscreen-Regular.ttf", shape="star", grid=(32, 18)),
+                         font="Silkscreen-Regular.ttf", shape="sharp", grid=(32, 18)),
 }
 
 SHAPE_THEMES = ["squircle", "circle", "sharp", "hexagon", "triangle", "diamond", "star"]

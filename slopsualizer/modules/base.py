@@ -57,26 +57,45 @@ class Module:
     def draw(self, surface, rect, ctx):
         pass
 
+    def panel_corner(self, ctx):
+        shape = self.spec.get("panel_shape", "theme")
+        if shape in ("", "theme"):
+            shape = ctx.config.shape_theme
+        return shape
+
+    def draw_shape(self, surface, color, x, y, w, h, corner):
+        poly = shape_polygon(corner, x, y, w, h)
+        if poly is not None:
+            pygame.draw.polygon(surface, color, poly)
+        elif corner == "circle":
+            pygame.draw.ellipse(surface, color, (x, y, w, h))
+        else:
+            radius = 0 if corner == "sharp" else max(4, min(24, min(w, h) // 3))
+            pygame.draw.rect(surface, color, (x, y, w, h), border_radius=radius)
+
     def draw_panel(self, surface, rect, ctx):
         x, y, w, h = (int(round(v)) for v in rect)
-        corner = ctx.config.shape_theme
+        corner = self.panel_corner(ctx)
         ov = ctx.config.data.get("overrides", {})
         if ov.get("panel_alpha_on") and ov.get("panel_alpha", "") != "":
             alpha = int(ov["panel_alpha"])
         else:
             alpha = int(self.spec.get("panel_alpha", ctx.config.theme.panel_alpha))
         panel = pygame.Surface((w, h), pygame.SRCALPHA)
-        color = (*ctx.resolve_color(None, "panel"), alpha)
-        poly = shape_polygon(corner, 0, 0, w, h)
-        if poly is not None:
-            pygame.draw.polygon(panel, color, poly)
-        elif corner == "circle":
-            pygame.draw.ellipse(panel, color, (0, 0, w, h))
-        else:
-            radius = 0 if corner == "sharp" else max(4, min(24, min(w, h) // 3))
-            pygame.draw.rect(panel, color, (0, 0, w, h), border_radius=radius)
+        self.draw_shape(panel, (*ctx.resolve_color(None, "panel"), alpha), 0, 0, w, h, corner)
         surface.blit(panel, (x, y))
         return corner
+
+    def fit_font(self, ctx, text, max_w, max_h, bold=False, italic=False, scale=1.0):
+        size = max(8, int(int(self.spec.get("font_size", 40)) * scale))
+        fn = self.spec.get("font", "")
+        f = ctx.get_font(size, bold, italic, font_name=fn)
+        tw, th = f.size(text)
+        if (tw > max_w or th > max_h) and tw > 0 and th > 0:
+            k = min(max_w / tw, max_h / th, 1.0)
+            size = max(8, int(size * k))
+            f = ctx.get_font(size, bold, italic, font_name=fn)
+        return f
 
     def themed_shape(self, surface, color, rect, ctx, radius_override=None, shape=None):
         corner = shape or resolve_shape(ctx, self.spec)
