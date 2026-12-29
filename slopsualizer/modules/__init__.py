@@ -131,7 +131,7 @@ LABELS = {
 }
 
 TEXT_MODULE_TYPES = {"bpm", "input", "label", "song_timer", "clock_text",
-                     "marquee", "wave_text", "echo_text", "tapper"}
+                     "marquee", "wave_text", "echo_text"}
 
 CATEGORY_ORDER = ["Scopes", "Spectrum & EQ", "3D", "Beat & BPM", "Text", "Song & Clock", "Utility"]
 

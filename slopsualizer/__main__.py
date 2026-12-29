@@ -41,6 +41,22 @@ def build_engine(config):
 
 
 def main():
+    try:
+        _main()
+    except SystemExit:
+        raise
+    except BaseException:
+        import traceback
+        try:
+            os.makedirs("logs", exist_ok=True)
+            with open(os.path.join("logs", "launch_error.txt"), "a", encoding="utf-8") as fh:
+                traceback.print_exc(file=fh)
+        except Exception:
+            pass
+        raise
+
+
+def _main():
     parser = argparse.ArgumentParser(prog="slopsualizer", description="Minimalist live music visualizer")
     parser.add_argument("--config", help="Path to a JSON config file (default: config.json)")
     parser.add_argument("--title", help="Song title shown in the title module (defaults to file name)")

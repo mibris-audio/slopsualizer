@@ -102,15 +102,6 @@ class Module:
     def content_pad(self, rect, ctx):
         return content_pad_for(rect, ctx, self.spec, self.panel_corner(ctx))
 
-    def content_pad_legacy(self, rect, ctx):
-        x, y, w, h = rect
-        base = max(10, min(24, min(w, h) // 4))
-        corner = self.panel_corner(ctx)
-        insets = {"hexagon": 0.18, "triangle": 0.22, "diamond": 0.25, "star": 0.28,
-                  "circle": 0.10, "cube": 0.12, "squircle": 0.03, "sharp": 0.0}
-        si = insets.get(corner, 0.03) * min(w, h)
-        scale = float(self.spec.get("scale", 1.0))
-        return int(base + si + (1.0 - scale) * min(w, h) * 0.5)
 
     def fit_font(self, ctx, text, max_w, max_h, bold=False, italic=False, scale=1.0):
         size = max(8, int(int(self.spec.get("font_size", 40)) * scale))
