@@ -145,10 +145,9 @@ def test_integration_loop():
             time.sleep(0.4)
             assert r.shelf_open
             item = r._shelf_abs_items()[0][1]
-            fc = r.free_cell()
-            fx, fy = r.cell_rect(fc[0], fc[1])[:2]
+            r.config.data["auto_fit"] = False  # default preset fills the whole grid
             move(item.centerx, item.centery); down(item.centerx, item.centery)  # grab first shelf item
-            move(fx + 10, fy + 10); up(fx + 10, fy + 10)  # drop on a free grid cell
+            move(W // 2, 200); up(W // 2, 200)  # drop on grid (overlap allowed here)
             time.sleep(0.3)
             n_after_add = len(r.config.modules)
             gear = r._top_buttons()["gear"]
@@ -658,6 +657,64 @@ def test_ui_polish_batch():
     print("  themes/contrast, mouse-leave glow, shelf padding, cursor OK")
 
 
+def test_theme_presets_grid_separator():
+    from slopsualizer.presets import THEME_PRESETS, preset_for
+    from slopsualizer.theme import THEMES, SHAPE_THEMES
+    from slopsualizer.modules import REGISTRY
+    # every theme has a distinct, valid preset with known module types
+    seen = set()
+    for tname, mods in THEME_PRESETS.items():
+        cols, rows = THEMES[tname].grid
+        assert abs(cols / rows - 16 / 9) < 0.06, f"{tname} grid not 16:9"
+        assert 16 <= cols <= 48 and 9 <= rows <= 27, f"{tname} grid out of bounds"
+        sig = tuple(sorted(m["type"] for m in mods))
+        assert sig not in seen, f"{tname} preset identical to another theme"
+        seen.add(sig)
+        for m in mods:
+            assert m["type"] in REGISTRY, f"{tname}: unknown module {m['type']}"
+            c = m["cell"]
+            assert 0 <= c["col"] and c["col"] + c["col_span"] <= cols
+            assert 0 <= c["row"] and c["row"] + c["row_span"] <= rows
+    # neon-dark preset unchanged
+    neo = preset_for("neon-dark")
+    assert [m["type"] for m in neo] == ["echo_text", "oscilloscope", "bars", "input", "vu",
+                                        "spectrogram", "bpm", "pulse"]
+    assert neo[0]["text"] == "Slopsualizer"
+    # set_theme applies theme grid + shape; config defaults to theme grid
+    cfg = Config.load(None)
+    pygame.init()
+    pygame.display.set_mode((640, 400))
+    eng = fake_engine()
+    rt = RuntimeState(120)
+    resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
+    r = make_renderer_stub(cfg, eng, rt, resolver)
+    r.set_theme("cyber-yellow")
+    assert cfg.grid["cols"] == 32 and cfg.grid["rows"] == 18
+    assert cfg.shape_theme == "sharp"
+    r.reset_preset()
+    assert r.config.modules[0]["type"] == "input", "reset must load the cyber-yellow preset"
+    r.set_theme("neon-dark")
+    assert cfg.grid["cols"] == 16 and cfg.grid["rows"] == 9
+    r.reset_preset()
+    assert r.config.modules[0]["type"] == "echo_text"
+    # separator module draws both orientations without error
+    from slopsualizer.modules import default_spec
+    ctx = SimpleNamespace_ctx(cfg, eng, rt, resolver)
+    for orient in ("horizontal", "vertical"):
+        spec = default_spec("separator")
+        spec["orientation"] = orient
+        m = REGISTRY["separator"](spec)
+        layer = pygame.Surface((200, 100), pygame.SRCALPHA)
+        m.draw(layer, (0, 0, 200, 100), ctx)
+        import numpy as np
+        al = pygame.surfarray.array_alpha(layer)
+        assert (al > 12).sum() > 50, f"separator {orient} should draw a visible line"
+    # new shapes exist
+    assert "diamond" in SHAPE_THEMES and "star" in SHAPE_THEMES
+    pygame.quit()
+    print("  theme presets + grid + separator OK")
+
+
 if __name__ == "__main__":
     print("== per-module draw/popup test ==")
     test_every_module_draws_and_has_popup()
@@ -690,6 +747,8 @@ if __name__ == "__main__":
     test_stop_while_paused_and_module_reset()
     print("== ui polish batch ==")
     test_ui_polish_batch()
+    print("== presets/grid/separator ==")
+    test_theme_presets_grid_separator()
     print("FULL TEST PASSED")
 
 

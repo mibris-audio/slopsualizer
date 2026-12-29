@@ -12,6 +12,7 @@ class Theme:
     accent2: str = "#8ab4ff"
     font: str = ""
     shape: str = ""
+    grid: tuple = (16, 9)
 
 
 THEMES = {
@@ -34,24 +35,39 @@ THEMES = {
                   text="#2b0a1a", accent="#c22e6f", accent2="#5b3fd4"),
     "terminal-green": Theme(name="terminal-green", background="#030a05", panel="#07170c",
                             panel_alpha=210, text="#c8ffd8", accent="#4ade80", accent2="#bef264",
-                            font="VT323-Regular.ttf", shape="sharp"),
+                            font="VT323-Regular.ttf", shape="sharp", grid=(32, 18)),
     "candy-pop": Theme(name="candy-pop", background="#1c0f33", panel="#2b1a4d",
                        panel_alpha=200, text="#fff2fb", accent="#ff8ad8", accent2="#8ad8ff",
-                       font="Bangers-Regular.ttf", shape="circle"),
+                       font="Bangers-Regular.ttf", shape="circle", grid=(32, 18)),
     "blueprint": Theme(name="blueprint", background="#081426", panel="#0e2138",
                        panel_alpha=220, text="#e2f0ff", accent="#6fb7ff", accent2="#ffd166",
-                       shape="hexagon"),
+                       shape="hexagon", grid=(32, 18)),
     "ember": Theme(name="ember", background="#160a05", panel="#26110a", panel_alpha=205,
-                   text="#ffe6d4", accent="#ff6b35", accent2="#ffb703", shape="squircle"),
+                   text="#ffe6d4", accent="#ff6b35", accent2="#ffb703", shape="squircle", grid=(32, 18)),
     "grape-soda": Theme(name="grape-soda", background="#150a20", panel="#221236",
                         panel_alpha=195, text="#f4ebff", accent="#c792ea", accent2="#82aaff",
-                        shape="hexagon"),
+                        shape="hexagon", grid=(32, 18)),
     "paper-mono": Theme(name="paper-mono", background="#f7f7f5", panel="#ffffff",
                         panel_alpha=235, text="#141414", accent="#c2255c", accent2="#3451b2",
                         font="DejaVuSansMono.ttf", shape="sharp"),
+    "cyber-yellow": Theme(name="cyber-yellow", background="#0a0a02", panel="#151503",
+                          panel_alpha=215, text="#fffbe0", accent="#ffee32", accent2="#ff2ea6",
+                          font="PressStart2P-Regular.ttf", shape="sharp", grid=(32, 18)),
+    "mint-paper": Theme(name="mint-paper", background="#eef7f2", panel="#ffffff",
+                        panel_alpha=235, text="#0e2a1e", accent="#0e9f6e", accent2="#3b5bdb",
+                        font="DejaVuSansMono.ttf", shape="circle", grid=(32, 18)),
+    "nord": Theme(name="nord", background="#eceff4", panel="#dfe5ee", panel_alpha=225,
+                  text="#2e3440", accent="#5e81ac", accent2="#b48ead",
+                  font="DotGothic16-Regular.ttf", shape="squircle", grid=(16, 9)),
+    "mono-invert": Theme(name="mono-invert", background="#ffffff", panel="#f2f2f2",
+                         panel_alpha=240, text="#0a0a0a", accent="#0a0a0a", accent2="#6b6b6b",
+                         font="MajorMonoDisplay-Regular.ttf", shape="diamond", grid=(48, 27)),
+    "ultraviolet": Theme(name="ultraviolet", background="#0b0014", panel="#1a0330",
+                         panel_alpha=200, text="#f0e6ff", accent="#a855f7", accent2="#22d3ee",
+                         font="Silkscreen-Regular.ttf", shape="star", grid=(32, 18)),
 }
 
-SHAPE_THEMES = ["squircle", "circle", "sharp", "hexagon", "triangle"]
+SHAPE_THEMES = ["squircle", "circle", "sharp", "hexagon", "triangle", "diamond", "star"]
 
 
 def get_theme(name: str) -> Theme:

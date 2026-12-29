@@ -25,6 +25,7 @@ from .spectrum_dots import SpectrumDotsModule
 from .spectrum_line import SpectrumLineModule
 from .text_extra import EchoTextModule, MarqueeModule, WaveTextModule
 from .input import InputModule
+from .separator import SeparatorModule
 from .vu import VuModule
 from .wave_dots import WaveDotsModule
 
@@ -37,6 +38,7 @@ REGISTRY = {
     "clock_dots": ClockDotsModule,
     "song_dots": SongDotsModule,
     "input": InputModule,
+    "separator": SeparatorModule,
     "label": LabelModule,
     "bars": BarsModule,
     "spectrum_line": SpectrumLineModule,
@@ -85,6 +87,7 @@ LABELS = {
     "clock_dots": "Clock (dots)",
     "song_dots": "Song timer (dots)",
     "input": "Song title (file name)",
+    "separator": "Separator line",
     "label": "Custom text",
     "bars": "EQ bars",
     "spectrum_line": "Spectrum curve",
@@ -135,6 +138,7 @@ def default_spec(mtype):
         "clock_dots": {"color": "accent", "color2": "accent2", "dot_size": 0.8},
         "song_dots": {"color": "accent", "color2": "accent2", "dot_size": 0.8},
         "input": {"color": "text", "font_size": 64, "align": "center", "bold": False, "italic": False},
+        "separator": {"color": "accent", "color2": "accent2", "orientation": "horizontal", "line_width": 4},
         "label": {"text": "text", "color": "text", "color2": "accent", "font_size": 40,
                   "align": "center", "bold": False, "italic": False, "effect": "none"},
         "bars": {"color": "accent", "color2": "", "bars": 32, "shape": "theme"},

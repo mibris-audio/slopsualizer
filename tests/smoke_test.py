@@ -194,12 +194,14 @@ def main():
         r.apply_window_mode(mode)
         assert r.config.data["window_mode"] == mode
     r.apply_window_mode("borderless")
-    r.set_grid("cols", 3)
-    assert r.config.grid["cols"] == 3 and len(r.rects) == len(r.modules)
-    r.set_grid("cols", 2)
+    r.set_grid("cols", 24)
+    assert r.config.grid["cols"] == 24 and r.config.grid["rows"] == 14, "grid must keep 16:9"
+    assert len(r.rects) == len(r.modules)
+    r.set_grid("cols", 2)  # clamped to minimum 16x9
+    assert r.config.grid["cols"] == 16 and r.config.grid["rows"] == 9
     r.config.data["auto_fit"] = True
     spec = r.config.modules[0]
-    spec["cell"].update({"col": 1, "col_span": 5})
+    spec["cell"].update({"col": 15, "col_span": 5})
     r.fit_modules()
     assert spec["cell"]["col_span"] == 1, "auto fit must clamp spans to the grid"
     r.set_auto_fit(False)

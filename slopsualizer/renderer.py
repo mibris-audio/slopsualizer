@@ -87,8 +87,17 @@ class Renderer:
         self.engine.sensitivity = float(value)
 
     def set_grid(self, key, value):
-        self.config.grid[key] = int(value)
-        self.config.data["grid"][key] = int(value)
+        g = self.config.data.setdefault("grid", {})
+        if key == "cols":
+            cols = max(16, min(48, int(value)))
+            rows = max(9, min(27, round(cols * 9 / 16)))
+            g["cols"], g["rows"] = cols, rows
+            self.config.grid["cols"], self.config.grid["rows"] = cols, rows
+        else:
+            rows = max(9, min(27, int(value)))
+            cols = max(16, min(48, round(rows * 16 / 9)))
+            g["rows"], g["cols"] = rows, cols
+            self.config.grid["rows"], self.config.grid["cols"] = rows, cols
         if self.config.data.get("auto_fit", True):
             self.fit_modules()
         self.rebuild_modules()
@@ -215,6 +224,13 @@ class Renderer:
         self.fonts.clear()
         if theme.shape:
             self.set_shape_theme(theme.shape)
+        if theme.grid:
+            g = self.config.data.setdefault("grid", {})
+            g["cols"], g["rows"] = theme.grid
+            self.config.grid["cols"], self.config.grid["rows"] = theme.grid
+            if self.config.data.get("auto_fit", True):
+                self.fit_modules()
+            self.rebuild_modules()
 
     def font_options(self):
         names = sorted(os.path.basename(f) for f in getattr(self, "font_files", []))
@@ -584,9 +600,8 @@ class Renderer:
         self.rebuild_modules()
 
     def reset_preset(self):
-        import copy
-        from .config import DEFAULT_CONFIG
-        self.config.data["modules"] = copy.deepcopy(DEFAULT_CONFIG["modules"])
+        from .presets import preset_for
+        self.config.data["modules"] = preset_for(self.config.data.get("theme", "neon-dark"))
         self.config.modules = self.config.data["modules"]
         self.rebuild_modules()
 

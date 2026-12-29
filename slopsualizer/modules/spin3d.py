@@ -54,7 +54,7 @@ class Spin3DModule(Module):
         lw = max(1, int(self.spec.get("line_width", 2)))
         for a, b in self.edges:
             depth = (proj[a][2] + proj[b][2]) / 2
-            t = (depth + 1) / 2
+            t = max(0.0, min(1.0, (depth + 1) / 2))
             c = tuple(int(color[k] + (color2[k] - color[k]) * t) for k in range(3))
             pygame.draw.line(surface, c, proj[a][:2], proj[b][:2], lw)
         d = max(2.0, float(self.spec.get("dot_size", 4)))
