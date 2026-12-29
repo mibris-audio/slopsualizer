@@ -489,6 +489,8 @@ class Renderer:
         self.hover_index = None
         if self.popup is not None or self.drag is not None:
             return
+        if self.shelf_open and self._shelf_rect().collidepoint(self.mouse):
+            return
         for i, (module, rect) in enumerate(self.modules):
             if pygame.Rect(rect).collidepoint(self.mouse):
                 self.hover_index = i
