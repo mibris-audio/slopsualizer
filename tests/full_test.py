@@ -891,7 +891,7 @@ def test_shelf_cap_rightclick_delete_transferstate():
     r.popup = None
     # red delete button removes the module
     n0 = len(r.config.modules)
-    delete = pygame.Rect(rect[0] + rect[2] - 60, rect[1] + 8, 24, 24)
+    delete = pygame.Rect(rect[0] + rect[2] - 30, rect[1] + 8, 24, 24)
     r._module_press(delete.center, button=1)
     assert len(r.config.modules) == n0 - 1, "delete button must remove the module"
     r.config.modules.append(default_spec("bars"))  # restore

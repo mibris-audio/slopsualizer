@@ -727,8 +727,8 @@ class Renderer:
         if self.hover_index is None:
             return
         rect = self.rects[self.hover_index]
-        edit = pygame.Rect(rect[0] + rect[2] - 30, rect[1] + 8, 24, 24)
-        delete = pygame.Rect(rect[0] + rect[2] - 60, rect[1] + 8, 24, 24)
+        edit = pygame.Rect(rect[0] + rect[2] - 60, rect[1] + 8, 24, 24)
+        delete = pygame.Rect(rect[0] + rect[2] - 30, rect[1] + 8, 24, 24)
         if button == 3:
             self.popup = {"kind": "module", "spec": self.module_specs[self.hover_index]}
             return
@@ -1016,8 +1016,8 @@ class Renderer:
             rect = self.rects[self.hover_index]
             pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"),
                              pygame.Rect(rect), width=2, border_radius=10)
-            edit = pygame.Rect(rect[0] + rect[2] - 30, rect[1] + 8, 24, 24)
-            delete = pygame.Rect(rect[0] + rect[2] - 60, rect[1] + 8, 24, 24)
+            edit = pygame.Rect(rect[0] + rect[2] - 60, rect[1] + 8, 24, 24)
+            delete = pygame.Rect(rect[0] + rect[2] - 30, rect[1] + 8, 24, 24)
             for br, col in ((delete, (255, 90, 90)), (edit, self.resolve_color(None, "accent", "accent"))):
                 pygame.draw.rect(self.screen, (*col, 160), br, border_radius=6)
                 pygame.draw.rect(self.screen, col, br, width=1, border_radius=6)
