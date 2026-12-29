@@ -21,9 +21,9 @@ A minimalist, customizable **live music visualizer** for music videos, written i
 1. Install **Python 3.10+** from [python.org](https://www.python.org/downloads/) (on Windows tick **"Add Python to PATH"**).
 2. Download this project: green **Code** button → **Download ZIP**, or `git clone https://github.com/mibris-audio/slopsualizer.git`.
 3. Double-click **`scripts/install.bat`** (Windows) or run **`scripts/install.sh`** (macOS/Linux) once to install dependencies.
-4. Double-click **`scripts/run.bat`** / **`scripts/run.sh`** to start the visualizer. Use **`scripts/configure.bat`** / **`configure.sh`** for the config GUI instead.
+4. Double-click **`scripts/run.bat`** / **`scripts/run.sh`** to start the visualizer.
 
-The program starts **paused** with the bundled demo track (`assets/audio/demo.wav`) loaded — press the play button (or space) to start.
+The program starts **paused** with **system audio** (what your computer plays) as the default input — press the play button to start. Everything is configurable live in the program itself (no separate configurator needed).
 
 ## Running from a terminal
 
@@ -33,7 +33,6 @@ python3 -m pip install -r requirements.txt # macOS/Linux
 
 python -m slopsualizer                      # visualizer, default config
 python -m slopsualizer --config my.json      # custom config file
-python -m slopsualizer --configure          # config GUI instead
 ```
 
 Linux also needs PortAudio: `sudo apt-get install libportaudio2` (Debian/Ubuntu), `sudo dnf install portaudio` (Fedora), `sudo pacman -S portaudio` (Arch). Windows/macOS bundle it with the `sounddevice` wheel.
@@ -72,7 +71,9 @@ Drop `.ttf`/`.otf` files into **`assets/fonts/`**; pick a global font in setting
 
 ## Settings popup
 
-Gear button → sections **Audio** (source, file, folder + Open in explorer/Refresh, device, loop, countdown), **Playback & device** (sensitivity), **Window, grid & panels** (window mode, resolution, overlap refusal, panel alpha override), **Theme** (color theme, shape theme, font, fonts folder, background image), **Color overrides** (main > all modules > per-theme colors), **Grid size**, and **Save config / Reset modules / Close**.
+Gear button → sections **Audio** (source, file, folder + Open in explorer/Refresh, device, loop, countdown), **Playback & device** (sensitivity), **Window, grid & panels** (window mode, resolution, overlap refusal, panel alpha override), **Saved configurations** (name + Save; Load / Set default / Delete — saved states include the full module layout, theme, grid and the current BPM, but *not* the selected input method; a configuration marked as default is loaded automatically at startup), **Theme** (color theme, shape theme, font, fonts folder, background image), **Color overrides** (main > all modules > per-theme colors), **Grid size**, and **Save config / Reset modules / Close**.
+
+Saved configurations live as JSON files in **`saves/`** and the default marker is `default_save` in `config.json`.
 
 ## Config file
 

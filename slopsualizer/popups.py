@@ -1,5 +1,5 @@
 import os
-from .gui.widgets import Button, ColorInput, Dropdown, Label, Slider, TextInput, Toggle, rgb_to_hex
+from .widgets import Button, ColorInput, Dropdown, Label, Slider, TextInput, Toggle, rgb_to_hex
 from .modules import TEXT_MODULE_TYPES
 from .theme import THEMES, SHAPE_THEMES
 
@@ -23,6 +23,13 @@ STR_FIELDS = {"align": ["center", "left", "right"],
               "orientation": ["horizontal", "vertical"],
               "panel_shape": PANEL_SHAPES}
 TEXT_FIELDS = {"text", "path"}
+
+
+def _cur_save(renderer, saves):
+    real = [x for x in saves if x != "(none)"]
+    if not real:
+        return ""
+    return getattr(renderer, "_last_save_pick", None) if getattr(renderer, "_last_save_pick", None) in real else real[0]
 
 
 def settings_widgets(renderer, x, y, w):
@@ -89,6 +96,24 @@ def settings_widgets(renderer, x, y, w):
     widgets.append(Slider(x, cy + 196, col_w, "panel alpha (all)", 0, 255,
                           int(ovr.get("panel_alpha") or 220),
                           lambda v: ovr.__setitem__("panel_alpha", int(v))))
+    cy = header(x, cy + 250, "Saved configurations")
+    save_name = getattr(renderer, "_save_name", "my setup")
+    widgets.append(TextInput(x, cy, col_w, "configuration name", save_name,
+                             lambda v: setattr(renderer, "_save_name", v)))
+    widgets.append(Button(x, cy + 54, col_w, 34, "Save configuration",
+                          lambda: renderer.save_named(getattr(renderer, "_save_name", "save")), accent=True))
+    saves = ["(none)"] + renderer.list_saves()
+    cur_save = data.get("default_save", "")
+    widgets.append(Dropdown(x, cy + 98, col_w, "saved configurations", saves,
+                            saves.index(cur_save) if cur_save in saves else 0,
+                            lambda v: setattr(renderer, "_last_save_pick", v)))
+    bthird = (col_w - 16) // 3
+    widgets.append(Button(x, cy + 142, bthird, 30, "Load",
+                          lambda: renderer.load_named(_cur_save(renderer, saves))))
+    widgets.append(Button(x + bthird + 8, cy + 142, bthird, 30, "Set default",
+                          lambda: renderer.set_default_save(_cur_save(renderer, saves))))
+    widgets.append(Button(x + 2 * (bthird + 8), cy + 142, bthird, 30, "Delete",
+                          lambda: renderer.delete_save(_cur_save(renderer, saves))))
 
     # ---- right column ----
     cy = header(rx, y, "Theme")

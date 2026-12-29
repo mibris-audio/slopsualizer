@@ -69,7 +69,7 @@ def SimpleNamespace_ctx(cfg, eng, rt, resolver):
 
 def make_renderer_stub(cfg, eng, rt, resolver):
     from slopsualizer.renderer import Renderer
-    from slopsualizer.gui.widgets import TextInput
+    from slopsualizer.widgets import TextInput
     r = Renderer.__new__(Renderer)
     r.config = cfg
     r.engine = eng
@@ -197,20 +197,9 @@ def test_integration_loop():
 
 
 def test_misc():
-    from slopsualizer.gui.app import GuiApp
-    from types import SimpleNamespace
-    args = SimpleNamespace(config=None, title=None)
-    app = GuiApp(args, config_path="/tmp/full_test_gui.json")
-    for section in ["General", "Audio", "Theme", "Colors", "Background & Font", "Modules"]:
-        app._switch(section)
-        app.sidebar_widgets, app.section_widgets, app.bottom_widgets = [], [], []
-        app.draw(pygame.mouse.get_pos(), 1 / 60)
-        app.all_widgets = app.sidebar_widgets + app.section_widgets + app.bottom_widgets
-    app.save()
-    assert os.path.exists("/tmp/full_test_gui.json")
-    pygame.quit()
+    pygame.init()
     assert abs(bpm_from_taps([0, 0.4, 0.8, 1.2]) - 150.0) < 0.01
-    print("  gui sections + bpm math OK")
+    print("  bpm math OK")
 
 
 def test_drop_and_image():
@@ -418,7 +407,7 @@ def test_stop_countdown_refresh_alpha_toggle():
 def test_shipped_defaults():
     from slopsualizer.config import Config
     d = Config.load(None).data
-    assert d["audio"]["mode"] == "file", "default mode must be file playback"
+    assert d["audio"]["mode"] == "system", "default mode must be system input"
     assert d["audio"]["path"] == "assets/audio/demo.wav", "default must point at the bundled demo track"
     assert os.path.exists(d["audio"]["path"]), "demo track must be shipped in assets/audio/"
     assert d["bpm"] == 112, "default BPM must be 112"
@@ -653,7 +642,7 @@ def test_ui_polish_batch():
     from slopsualizer.modules import CATEGORIES, REGISTRY
     assert set(CATEGORIES) == set(REGISTRY), "every module must be categorized"
     # blinking cursor draws when focused
-    from slopsualizer.gui.widgets import TextInput
+    from slopsualizer.widgets import TextInput
     ti = TextInput(10, 10, 200, "lbl", "abc", lambda v: None)
     ti.focused = True
     surf = pygame.Surface((300, 60), pygame.SRCALPHA)
@@ -870,7 +859,7 @@ def test_move_grab_offset_and_settings_sections():
 
 
 def test_shelf_cap_rightclick_delete_transferstate():
-    from slopsualizer.gui.widgets import transfer_state, Label
+    from slopsualizer.widgets import transfer_state, Label
     cfg = Config.load(None)
     pygame.init()
     pygame.display.set_mode((1280, 720))
@@ -948,10 +937,58 @@ def test_shelf_clip_searchbar_title_mode():
     print("  shelf clip / search bar / start-paused / live title OK")
 
 
+def test_named_saves_and_default_mode():
+    import json, tempfile, os, shutil
+    cfg = Config.load(None)
+    pygame.init()
+    pygame.display.set_mode((1280, 720))
+    eng = fake_engine()
+    rt = RuntimeState(120)
+    resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
+    r = make_renderer_stub(cfg, eng, rt, resolver)
+    tmp = tempfile.mkdtemp()
+    r.SAVES_DIR = os.path.join(tmp, "saves")
+    r.config.data["bpm"] = 140.0
+    r.config.data["audio"]["mode"] = "mic"
+    r.config.data["audio"]["device"] = 3
+    name = r.save_named("my setup")
+    assert name == "my setup" and os.path.exists(os.path.join(r.SAVES_DIR, "my setup.json"))
+    payload = json.load(open(os.path.join(r.SAVES_DIR, "my setup.json")))
+    assert payload["bpm"] == 140.0, "BPM must be saved"
+    assert "mode" not in payload["audio"] and "device" not in payload["audio"], \
+        "input method must not be saved"
+    assert payload["modules"], "module layout must be saved"
+    # mutate, then load back
+    r.config.data["bpm"] = 90.0
+    r.config.modules.clear()
+    r.rebuild_modules()
+    assert r.load_named("my setup")
+    assert r.config.data["bpm"] == 140.0 and len(r.config.modules) > 0
+    assert r.config.data["audio"].get("mode") == "mic", "current input method must be kept on load"
+    # default save marker
+    r.config_path = os.path.join(tmp, "cfg.json")
+    r.set_default_save("my setup")
+    assert json.load(open(r.config_path))["default_save"] == "my setup"
+    r.delete_save("my setup")
+    assert r.list_saves() == [] and "default_save" not in r.config.data
+    # default audio mode is system
+    cfg2 = Config.load(None)
+    assert cfg2.data["audio"]["mode"] == "system", "default input should be system"
+    # engine respects paused on (re)start
+    eng2 = fake_engine()
+    r.engine = eng2
+    rt.set_paused(True)
+    r._apply_audio()
+    assert r.engine.paused, "new engine must inherit paused state"
+    shutil.rmtree(tmp, ignore_errors=True)
+    pygame.quit()
+    print("  named saves / default save / default mode / paused restart OK")
+
+
 if __name__ == "__main__":
     print("== per-module draw/popup test ==")
     test_every_module_draws_and_has_popup()
-    print("== gui + misc ==")
+    print("== bpm math ==")
     test_misc()
     print("== integration loop ==")
     test_integration_loop()
@@ -992,6 +1029,8 @@ if __name__ == "__main__":
     test_shelf_cap_rightclick_delete_transferstate()
     print("== shelf clip / search / title ==")
     test_shelf_clip_searchbar_title_mode()
+    print("== named saves ==")
+    test_named_saves_and_default_mode()
     print("FULL TEST PASSED")
 
 

@@ -14,7 +14,7 @@ DEFAULT_CONFIG = {
     "shape_theme": "squircle",
     "theme_overrides": {},
     "overrides": {"main": "", "all_modules": "", "panel_alpha": "", "panel_alpha_on": False},
-    "audio": {"mode": "file", "path": "assets/audio/demo.wav", "loop": False, "device": None, "countdown": 0},
+    "audio": {"mode": "system", "path": "assets/audio/demo.wav", "loop": False, "device": None, "countdown": 0},
     "bpm": 112,
     "background_image": "",
     "fonts_dir": "assets/fonts",
@@ -171,6 +171,27 @@ class Config:
             merged = _deep_merge(DEFAULT_CONFIG, data)
             return cls(merged)
         return cls(_deep_merge(DEFAULT_CONFIG, {}))
+
+    @classmethod
+    def load_with_default_save(cls, path=None):
+        cfg = cls.load(path)
+        name = cfg.data.get("default_save")
+        save_path = os.path.join("saves", (name or "") + ".json")
+        if name and os.path.exists(save_path):
+            with open(save_path, "r", encoding="utf-8") as fh:
+                payload = json.load(fh)
+            audio = dict(payload.get("audio", {}))
+            for k in ("mode", "device", "device_name"):
+                audio.pop(k, None)
+            cur = dict(cfg.data.get("audio", {}))
+            for k in ("mode", "device", "device_name"):
+                if k in cur:
+                    audio[k] = cur[k]
+            payload["audio"] = audio
+            payload.pop("default_save", None)
+            cfg.data.update(payload)
+            cfg = cls(cfg.data)
+        return cfg
 
 
 def _deep_merge(base, override):
