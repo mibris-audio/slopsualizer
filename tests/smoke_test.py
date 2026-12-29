@@ -81,7 +81,6 @@ def main():
 
     import slopsualizer.__main__ as m
     assert hasattr(m, "Renderer") and hasattr(m, "Config"), "entrypoint must import Renderer/Config"
-    assert not hasattr(m.main.__wrapped__, "__wrapped__") or True
     import inspect
     src = inspect.getsource(m)
     assert "--configure" not in src, "configurator flag must be gone"
