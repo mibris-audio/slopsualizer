@@ -896,6 +896,15 @@ def test_shelf_cap_rightclick_delete_transferstate():
     assert len(r.config.modules) == n0 - 1, "delete button must remove the module"
     r.config.modules.append(default_spec("bars"))  # restore
     r.rebuild_modules()
+    # duplicate button copies the module with same settings onto nearest free cell
+    n0 = len(r.config.modules)
+    r._duplicate_module(0)
+    assert len(r.config.modules) == n0 + 1
+    dup = r.config.modules[-1]
+    orig = r.config.modules[0]
+    assert dup["type"] == orig["type"] and {k: v for k, v in dup.items() if k != "cell"} == \
+        {k: v for k, v in orig.items() if k != "cell"}, "duplicate must retain all settings"
+    assert dup["cell"] != orig["cell"], "duplicate must land on a different (free) cell"
     # transfer_state must not overwrite Label texts
     old = [Label(0, 0, 100, "AUDIO"), Label(0, 30, 100, "THEME")]
     new = [Label(0, 0, 100, "GRID SIZE (16:9)"), Label(0, 30, 100, "COLOR OVERRIDES")]

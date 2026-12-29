@@ -723,11 +723,43 @@ class Renderer:
                 and a["row"] < b["row"] + b.get("row_span", 1)
                 and b["row"] < a["row"] + a.get("row_span", 1))
 
+    def _duplicate_module(self, index):
+        import copy
+        spec = copy.deepcopy(self.module_specs[index])
+        grid = self.config.grid
+        used = set()
+        for m in self.config.modules:
+            c = m["cell"]
+            for cc in range(c["col"], c["col"] + c.get("col_span", 1)):
+                for rr in range(c["row"], c["row"] + c.get("row_span", 1)):
+                    used.add((cc, rr))
+        oc = spec["cell"]
+        ocx, ocy = oc["col"] + oc.get("col_span", 1) / 2, oc["row"] + oc.get("row_span", 1) / 2
+        best = None
+        for rr in range(grid["rows"]):
+            for cc in range(grid["cols"]):
+                if (cc, rr) in used:
+                    continue
+                d = (cc - ocx) ** 2 + (rr - ocy) ** 2
+                if best is None or d < best[0]:
+                    best = (d, cc, rr)
+        if best is None:
+            self.error_pulse[index] = self._now()
+            return
+        _, cc, rr = best
+        spec["cell"] = {"col": cc, "row": rr,
+                        "col_span": min(oc.get("col_span", 1), grid["cols"] - cc),
+                        "row_span": min(oc.get("row_span", 1), grid["rows"] - rr)}
+        self.config.modules.append(spec)
+        self.config.data["modules"] = self.config.modules
+        self.rebuild_modules()
+        self.settle[len(self.modules) - 1] = self._now()
+
     def _module_press(self, pos, button=1):
         if self.hover_index is None:
             return
         rect = self.rects[self.hover_index]
-        edit = pygame.Rect(rect[0] + rect[2] - 60, rect[1] + 8, 24, 24)
+        dup = pygame.Rect(rect[0] + rect[2] - 60, rect[1] + 8, 24, 24)
         delete = pygame.Rect(rect[0] + rect[2] - 30, rect[1] + 8, 24, 24)
         if button == 3:
             self.popup = {"kind": "module", "spec": self.module_specs[self.hover_index]}
@@ -738,8 +770,8 @@ class Renderer:
             self.config.data["modules"] = self.config.modules
             self.rebuild_modules()
             return
-        if edit.collidepoint(pos):
-            self.popup = {"kind": "module", "spec": self.module_specs[self.hover_index]}
+        if dup.collidepoint(pos):
+            self._duplicate_module(self.hover_index)
             return
         corner = self._resize_corner(rect, pos)
         if corner is not None:
@@ -1016,16 +1048,19 @@ class Renderer:
             rect = self.rects[self.hover_index]
             pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"),
                              pygame.Rect(rect), width=2, border_radius=10)
-            edit = pygame.Rect(rect[0] + rect[2] - 60, rect[1] + 8, 24, 24)
+            dup = pygame.Rect(rect[0] + rect[2] - 60, rect[1] + 8, 24, 24)
             delete = pygame.Rect(rect[0] + rect[2] - 30, rect[1] + 8, 24, 24)
-            for br, col in ((delete, (255, 90, 90)), (edit, self.resolve_color(None, "accent", "accent"))):
-                pygame.draw.rect(self.screen, (*col, 160), br, border_radius=6)
-                pygame.draw.rect(self.screen, col, br, width=1, border_radius=6)
+            pygame.draw.rect(self.screen, (255, 70, 70, 220), delete, border_radius=6)
+            pygame.draw.rect(self.screen, (255, 40, 40), delete, width=2, border_radius=6)
+            pygame.draw.rect(self.screen, (*self.resolve_color(None, "accent", "accent"), 160),
+                             dup, border_radius=6)
+            pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"),
+                             dup, width=1, border_radius=6)
             xf = self.ui_font(14)
             xt = xf.render("x", True, (255, 90, 90))
             self.screen.blit(xt, (delete.centerx - xt.get_width() // 2, delete.centery - xt.get_height() // 2))
-            xe = xf.render("~", True, self.resolve_color(None, "text", "text"))
-            self.screen.blit(xe, (edit.centerx - xe.get_width() // 2, edit.centery - xe.get_height() // 2))
+            xe = xf.render("+", True, self.resolve_color(None, "text", "text"))
+            self.screen.blit(xe, (dup.centerx - xe.get_width() // 2, dup.centery - xe.get_height() // 2))
             for cn, (cx, cy) in {"tl": (rect[0], rect[1]), "tr": (rect[0] + rect[2], rect[1]),
                                  "bl": (rect[0], rect[1] + rect[3]), "br": (rect[0] + rect[2], rect[1] + rect[3])}.items():
                 active = self._resize_corner(rect, self.mouse) == cn
@@ -1039,11 +1074,6 @@ class Renderer:
                 else:
                     pts = [(cx, cy), (cx - size, cy), (cx, cy - size)]
                 pygame.draw.polygon(self.screen, self.resolve_color(None, "accent", "accent"), pts)
-            edit = pygame.Rect(rect[0] + rect[2] - 30, rect[1] + 8, 24, 24)
-            pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"), edit, border_radius=6)
-            f = self.ui_font(16)
-            t = f.render("~", True, self.resolve_color(None, "background", "#000000"))
-            self.screen.blit(t, (edit.centerx - t.get_width() // 2, edit.centery - t.get_height() // 2))
             module = self.modules[self.hover_index][0]
             if hasattr(module, "draw_hud"):
                 module.draw_hud(self.screen, rect, ctx)
