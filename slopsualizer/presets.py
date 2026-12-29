@@ -1,5 +1,7 @@
 import copy
 
+from .theme import THEMES
+
 
 def _m(mtype, col, row, cw, rh, **kw):
     spec = {"type": mtype, "cell": {"col": col, "row": row, "col_span": cw, "row_span": rh}}
@@ -207,5 +209,17 @@ THEME_PRESETS = {
 }
 
 
-def preset_for(theme_name):
-    return copy.deepcopy(THEME_PRESETS.get(theme_name, NEON_DARK))
+def preset_for(theme_name, grid=(16, 9)):
+    mods = copy.deepcopy(THEME_PRESETS.get(theme_name, NEON_DARK))
+    src = THEMES[theme_name].grid if theme_name in THEMES else (16, 9)
+    if tuple(grid) == tuple(src):
+        return mods
+    sx = grid[0] / src[0]
+    sy = grid[1] / src[1]
+    for m in mods:
+        c = m["cell"]
+        c["col"] = min(grid[0] - 1, max(0, round(c["col"] * sx)))
+        c["row"] = min(grid[1] - 1, max(0, round(c["row"] * sy)))
+        c["col_span"] = max(1, min(grid[0] - c["col"], round(c["col_span"] * sx)))
+        c["row_span"] = max(1, min(grid[1] - c["row"], round(c["row_span"] * sy)))
+    return mods

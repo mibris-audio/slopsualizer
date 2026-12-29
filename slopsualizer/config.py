@@ -151,9 +151,9 @@ class Config:
         if "grid" in data:
             self.grid = data["grid"]
         else:
-            self.grid = {"cols": theme.grid[0], "rows": theme.grid[1], "gap": 4, "margin": 48}
+            self.grid = {"cols": 16, "rows": 9, "gap": 4, "margin": 48}
             data["grid"] = dict(self.grid)
-        self.modules = data.get("modules") or preset_for(theme_name)
+        self.modules = data.get("modules") or preset_for(theme_name, (16, 9))
         self.overrides = data.get("overrides", DEFAULT_CONFIG["overrides"])
 
     def resolve_color(self, value, fallback="#ffffff"):

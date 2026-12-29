@@ -224,13 +224,7 @@ class Renderer:
         self.fonts.clear()
         if theme.shape:
             self.set_shape_theme(theme.shape)
-        if theme.grid:
-            g = self.config.data.setdefault("grid", {})
-            g["cols"], g["rows"] = theme.grid
-            self.config.grid["cols"], self.config.grid["rows"] = theme.grid
-            if self.config.data.get("auto_fit", True):
-                self.fit_modules()
-            self.rebuild_modules()
+
 
     def font_options(self):
         names = sorted(os.path.basename(f) for f in getattr(self, "font_files", []))
@@ -413,6 +407,8 @@ class Renderer:
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 3:
                     if self._top_buttons()["pause"].collidepoint(event.pos):
                         self.popup = {"kind": "countdown"}
+                    elif self.popup is None and self.drag is None:
+                        self._module_press(event.pos, button=3)
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                     clicked = self._click(event.pos)
                     if clicked == "quit":
@@ -426,7 +422,7 @@ class Renderer:
                             self.drag = {"kind": "winmove",
                                          "grab": (pos[0] - event.pos[0], pos[1] - event.pos[1])}
                         else:
-                            self._module_press(event.pos)
+                            self._module_press(event.pos, button=event.button)
                 elif event.type == getattr(pygame, "WINDOWLEAVE", -99):
                     self.mouse_inside = False
                 elif event.type in (getattr(pygame, "WINDOWENTER", -98), pygame.MOUSEMOTION):
@@ -601,7 +597,8 @@ class Renderer:
 
     def reset_preset(self):
         from .presets import preset_for
-        self.config.data["modules"] = preset_for(self.config.data.get("theme", "neon-dark"))
+        self.config.data["modules"] = preset_for(self.config.data.get("theme", "neon-dark"),
+                                                 (self.config.grid["cols"], self.config.grid["rows"]))
         self.config.modules = self.config.data["modules"]
         self.rebuild_modules()
 
@@ -717,11 +714,21 @@ class Renderer:
                 and a["row"] < b["row"] + b.get("row_span", 1)
                 and b["row"] < a["row"] + a.get("row_span", 1))
 
-    def _module_press(self, pos):
+    def _module_press(self, pos, button=1):
         if self.hover_index is None:
             return
         rect = self.rects[self.hover_index]
         edit = pygame.Rect(rect[0] + rect[2] - 30, rect[1] + 8, 24, 24)
+        delete = pygame.Rect(rect[0] + rect[2] - 60, rect[1] + 8, 24, 24)
+        if button == 3:
+            self.popup = {"kind": "module", "spec": self.module_specs[self.hover_index]}
+            return
+        if delete.collidepoint(pos):
+            idx = self.hover_index
+            del self.config.modules[idx]
+            self.config.data["modules"] = self.config.modules
+            self.rebuild_modules()
+            return
         if edit.collidepoint(pos):
             self.popup = {"kind": "module", "spec": self.module_specs[self.hover_index]}
             return
@@ -809,7 +816,7 @@ class Renderer:
                 entries.append(("item", mtype, pygame.Rect(x, y, bw, 56)))
                 x += bw + 14
             y += row_h
-        shelf_h = min(h - 110, y - 80 + 24)
+        shelf_h = min(h - 110, h * 0.25, y - 80 + 24)
         return entries, shelf_h
 
     def _shelf_abs_items(self):
@@ -864,7 +871,7 @@ class Renderer:
         self.shelf_anim += ((1.0 if self.shelf_open else 0.0) - self.shelf_anim) * 0.2
         if self.shelf_anim > 0.02:
             r = self._shelf_rect()
-            dragging_new = self.drag is not None and self.drag.get("kind") == "new"
+            dragging_new = self.drag is not None and self.drag.get("kind") in ("new", "move")
             if dragging_new:
                 shelf_surf = pygame.Surface(r.size, pygame.SRCALPHA)
                 pygame.draw.rect(shelf_surf, (*self.resolve_color(None, "panel", "panel"), 80), shelf_surf.get_rect())
@@ -879,12 +886,14 @@ class Renderer:
             self.screen.blit(x, (cr.centerx - x.get_width() // 2, cr.centery - x.get_height() // 2))
             self.shelf_search.rect = pygame.Rect(16, r.top + 14, 260, 34)
             self.shelf_search.label = ""
-            # constant outline so the search bar is always visible
+            # constant outline + fill so the search bar is always visible
+            pygame.draw.rect(self.screen, (*self.resolve_color(None, "panel", "panel"), 200),
+                             self.shelf_search.rect, border_radius=8)
             pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"),
-                             self.shelf_search.rect, width=1, border_radius=8)
+                             self.shelf_search.rect, width=2, border_radius=8)
             if not self.shelf_search.value and not self.shelf_search.focused:
                 ph = self.ui_font(15).render("search modules", True,
-                                              (*self.resolve_color(None, "text", "text"), 120))
+                                              (*self.resolve_color(None, "text", "text"), 200))
                 self.screen.blit(ph, (self.shelf_search.rect.x + 10,
                                      self.shelf_search.rect.centery - ph.get_height() // 2))
             colors = {"panel2": self.resolve_color(None, "panel", "panel"),
@@ -893,7 +902,7 @@ class Renderer:
             self.shelf_search.draw(self.screen, None, colors)
             f = self.ui_font(17)
             hf = self.ui_font(15)
-            dragging_new = self.drag is not None and self.drag.get("kind") == "new"
+            dragging_new = self.drag is not None and self.drag.get("kind") in ("new", "move")
             for kind, label, ir in self._shelf_abs_entries():
                 if kind == "header":
                     t = hf.render(label.upper(), True, self.resolve_color(None, "accent", "accent"))
@@ -997,6 +1006,16 @@ class Renderer:
             rect = self.rects[self.hover_index]
             pygame.draw.rect(self.screen, self.resolve_color(None, "accent", "accent"),
                              pygame.Rect(rect), width=2, border_radius=10)
+            edit = pygame.Rect(rect[0] + rect[2] - 30, rect[1] + 8, 24, 24)
+            delete = pygame.Rect(rect[0] + rect[2] - 60, rect[1] + 8, 24, 24)
+            for br, col in ((delete, (255, 90, 90)), (edit, self.resolve_color(None, "accent", "accent"))):
+                pygame.draw.rect(self.screen, (*col, 160), br, border_radius=6)
+                pygame.draw.rect(self.screen, col, br, width=1, border_radius=6)
+            xf = self.ui_font(14)
+            xt = xf.render("x", True, (255, 90, 90))
+            self.screen.blit(xt, (delete.centerx - xt.get_width() // 2, delete.centery - xt.get_height() // 2))
+            xe = xf.render("~", True, self.resolve_color(None, "text", "text"))
+            self.screen.blit(xe, (edit.centerx - xe.get_width() // 2, edit.centery - xe.get_height() // 2))
             for cn, (cx, cy) in {"tl": (rect[0], rect[1]), "tr": (rect[0] + rect[2], rect[1]),
                                  "bl": (rect[0], rect[1] + rect[3]), "br": (rect[0] + rect[2], rect[1] + rect[3])}.items():
                 active = self._resize_corner(rect, self.mouse) == cn
