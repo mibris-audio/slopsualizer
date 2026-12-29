@@ -403,6 +403,18 @@ def test_stop_countdown_refresh_alpha_toggle():
     print("  stop/countdown-menu/alpha-toggle/refresh OK")
 
 
+def test_shipped_defaults():
+    from slopsualizer.config import Config
+    d = Config.load(None).data
+    assert d["audio"]["mode"] == "file", "default mode must be file playback"
+    assert d["audio"]["path"] == "assets/audio/demo.wav", "default must point at the bundled demo track"
+    assert os.path.exists(d["audio"]["path"]), "demo track must be shipped in assets/audio/"
+    assert d["bpm"] == 112, "default BPM must be 112"
+    types = [m["type"] for m in d["modules"]]
+    assert "input" in types, "default preset must include the file-name module"
+    print("  shipped defaults (demo track, file mode, 112 BPM, input module) OK")
+
+
 if __name__ == "__main__":
     print("== per-module draw/popup test ==")
     test_every_module_draws_and_has_popup()
@@ -421,6 +433,8 @@ if __name__ == "__main__":
     test_clear_reset_glow()
     print("== stop/countdown/refresh/alpha ==")
     test_stop_countdown_refresh_alpha_toggle()
+    print("== shipped defaults ==")
+    test_shipped_defaults()
     print("FULL TEST PASSED")
 
 

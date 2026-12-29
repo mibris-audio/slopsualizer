@@ -221,7 +221,7 @@ class GuiApp:
         self.section_widgets.append(Slider(x, y + 288, w, "grid margin", 0, 96, grid["margin"], lambda v: grid.__setitem__("margin", int(v))))
 
     def _section_audio(self, surf, x, y, w):
-        audio = self.data.setdefault("audio", {"mode": "system", "path": "", "loop": False, "device": None})
+        audio = self.data.setdefault("audio", {"mode": "file", "path": "assets/audio/demo.wav", "loop": False, "device": None})
         modes = ["system", "mic", "file"]
         self.section_widgets.append(Dropdown(x, y + 20, w, "audio source", modes,
                                              modes.index(audio.get("mode", "mic")),

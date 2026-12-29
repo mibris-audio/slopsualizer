@@ -4,7 +4,7 @@ A minimalist, customizable live music visualizer for music videos, written in Py
 
 ![Default preset](docs/demo/default_preset.png)
 
-The default preset: a centered **Slopsualizer** echo text surrounded by a waveform scope, EQ bars, spectrum markers, VU meter, spectrogram, BPM display and a beat pulse.
+The default preset: a centered **Slopsualizer** echo text surrounded by a waveform scope, EQ bars, the file-name display (shows `demo.wav`), VU meter, spectrogram, BPM display (**112 BPM** by default) and a beat pulse. Default audio source is **file playback of the bundled `assets/audio/demo.wav`**.
 
 ## Quick start (no terminal needed)
 
@@ -38,7 +38,7 @@ Chosen live in the settings popup (top-right **gear** → audio source) or in `-
 
 - **`system`** (default) — captures what your computer plays. Windows: automatic via WASAPI loopback (uses your default playback device, so set your audio interface as the Windows default output, or pick its loopback in the device dropdown). macOS: install [BlackHole](https://existential.audio/blackhole/) once and select it. Linux: select the PulseAudio/PipeWire "Monitor" source. Falls back to the mic with printed instructions if none is found.
 - **`mic`** — live microphone input.
-- **`file`** — plays an audio file; pick it from the **audio folder dropdown** in settings (defaults to **`assets/audio/`** — drop your files there), with a loop toggle and a **countdown** option (right-click the pause button for a 0/5/10/15 s picker; a big 3-2-1 overlay counts down before a file starts playing).
+- **`file`** (the default — the bundled **`assets/audio/demo.wav`** demo track is selected out of the box) — plays an audio file; pick it from the **audio folder dropdown** in settings (defaults to **`assets/audio/`** — drop your files there), with a loop toggle and a **countdown** option (right-click the pause button for a 0/5/10/15 s picker; a big 3-2-1 overlay counts down before a file starts playing).
 
 ## Modules
 
