@@ -9,7 +9,7 @@ class BeatFlashModule(Module):
     def draw(self, surface, rect, ctx):
         self.draw_panel(surface, rect, ctx)
         x, y, w, h = rect
-        phase = ctx.runtime.beat_phase()
+        phase = ctx.runtime.beat_phase() * float(self.spec.get("per_beat", 1))
         alpha = int(70 * math.exp(-phase * float(self.spec.get("decay", 5.0))))
         if alpha > 2:
             color = ctx.resolve_color(self.spec, "color", "accent")
@@ -22,7 +22,7 @@ class MetronomeModule(Module):
     def draw(self, surface, rect, ctx):
         self.draw_panel(surface, rect, ctx)
         x, y, w, h = rect
-        phase = ctx.runtime.beat_phase()
+        phase = ctx.runtime.beat_phase() * float(self.spec.get("per_beat", 1))
         swing = math.sin(phase * 2 * math.pi) * float(self.spec.get("swing", 0.6))
         cx, cy = x + w / 2, y + h - max(14, min(24, min(w, h) // 4))
         length = h * 0.7
@@ -39,7 +39,7 @@ class BeatDotsModule(Module):
         x, y, w, h = rect
         beats = int(self.spec.get("beats", 4))
         beat = ctx.runtime.beat_count() % beats
-        phase = ctx.runtime.beat_phase()
+        phase = ctx.runtime.beat_phase() * float(self.spec.get("per_beat", 1))
         color = ctx.resolve_color(self.spec, "color", "accent")
         color_dim = ctx.resolve_color(self.spec, "color2", "text")
         pad = self.content_pad(rect, ctx)
@@ -61,7 +61,7 @@ class BarProgressModule(Module):
         self.draw_panel(surface, rect, ctx)
         x, y, w, h = rect
         beats = int(self.spec.get("beats", 4))
-        bar_phase = (ctx.runtime.beat_count() % beats + ctx.runtime.beat_phase()) / beats
+        bar_phase = (ctx.runtime.beat_count() % beats + ctx.runtime.beat_phase() * float(self.spec.get("per_beat", 1))) / beats
         color = ctx.resolve_color(self.spec, "color", "accent")
         pad = self.content_pad(rect, ctx)
         bw = (w - 2 * pad) * bar_phase
@@ -72,7 +72,7 @@ class DoubleRingModule(Module):
     def draw(self, surface, rect, ctx):
         self.draw_panel(surface, rect, ctx)
         x, y, w, h = rect
-        phase = ctx.runtime.beat_phase()
+        phase = ctx.runtime.beat_phase() * float(self.spec.get("per_beat", 1))
         color = ctx.resolve_color(self.spec, "color", "accent")
         cx, cy = x + w / 2, y + h / 2
         max_r = min(w, h) * float(self.spec.get("spread", 0.45))
@@ -89,7 +89,7 @@ class SpinCrossModule(Module):
     def draw(self, surface, rect, ctx):
         self.draw_panel(surface, rect, ctx)
         x, y, w, h = rect
-        phase = ctx.runtime.beat_phase()
+        phase = ctx.runtime.beat_phase() * float(self.spec.get("per_beat", 1))
         turns = float(self.spec.get("turns_per_beat", 0.25))
         angle = phase * 360.0 * turns
         d = min(w, h) * float(self.spec.get("size", 0.6))
@@ -106,7 +106,7 @@ class BounceModule(Module):
     def draw(self, surface, rect, ctx):
         self.draw_panel(surface, rect, ctx)
         x, y, w, h = rect
-        phase = ctx.runtime.beat_phase()
+        phase = ctx.runtime.beat_phase() * float(self.spec.get("per_beat", 1))
         height = (1.0 - math.cos(phase * 2 * math.pi)) / 2
         lift = height * float(self.spec.get("lift", 0.5))
         d = min(w, h) * float(self.spec.get("size", 0.4))
@@ -121,7 +121,7 @@ class StrobeModule(Module):
     def draw(self, surface, rect, ctx):
         self.draw_panel(surface, rect, ctx)
         x, y, w, h = rect
-        phase = ctx.runtime.beat_phase()
+        phase = ctx.runtime.beat_phase() * float(self.spec.get("per_beat", 1))
         if phase < float(self.spec.get("duty", 0.1)):
             color = ctx.resolve_color(self.spec, "color", "text")
             overlay = pygame.Surface((w, h), pygame.SRCALPHA)

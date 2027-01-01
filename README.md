@@ -45,7 +45,7 @@ Everything appears only on hover, keeping the recording clean:
 
 | Where | What |
 | --- | --- |
-| Top-right buttons | **stop** (rewind to 0:00, resets all module state), **pause/play** (freezes audio *and* all beat modules; **right-click** for the 0/5/10/15 s countdown — a big center-screen number counts down and **all modules stay frozen** until it ends), **loop** toggle, **C** (clear all modules), **gear** (settings), **minimize**, **X** (quit) |
+| Top-right buttons | **stop** (rewind to 0:00, resets all module state), **pause/play** (freezes audio *and* all beat modules; **right-click** for the 0/5/10/15 s countdown — a big center-screen number counts down and **all modules stay frozen** until it ends; the countdown also **delays play** after pause/stop in file mode), **loop** toggle, **C** (clear all modules), **gear** (settings), **minimize**, **X** (quit) |
 | Bottom shelf tab | **+ modules** — click to open the module shelf (max 25% of the window, searchable, categorized, scrollable); drag a module onto the grid |
 | Module hover | accent **outline**, **+** duplicate button (copies the module with all settings onto the nearest free cell), red **x** delete button; **right-click** opens the module's settings |
 | Module drag | drag to move (ghost previews the full module size); drag a corner triangle to resize; overlapping moves are refused with a red pulse (disable "refuse overlapping moves" in settings to allow overlap) |
@@ -61,7 +61,7 @@ Switch live in settings (**gear** → Audio source): **`file`** (plays an audio 
 
 45 modules in the shelf, grouped into **Scopes, Spectrum & EQ, 3D, Beat & BPM, Text, Song & Clock, Utility** — e.g. waveform scope, spectrogram, waterfall, EQ bars, spectrum curve/markers, VU meter, radial EQ, dot-matrix EQ, BPM display (tap or −/+ on hover), beat pulse/ring/spinner, scrolling/echo/wave text, 3D shapes, song progress/timer, clocks, image, separator line, empty panel, and more.
 
-Every module's settings (right-click) include colors, type-specific options, **panel shape** (theme default or any shape), **panel alpha**, and a **scale** slider (non-text modules) that keeps content inside the panel shape. Text modules have **alignment** (left/center/right) and a per-module **font**, and auto-scale their font to fit the box. All beat modules follow the global BPM and freeze when paused.
+Every module's settings (right-click) include colors, type-specific options (beat modules have a **per-beat** action-count slider; the spinning 3D shape's turns-per-beat slider accepts **negative values** to spin backwards), **panel shape** (theme default or any shape), **panel alpha**, and a **scale** slider (non-text modules) that keeps content inside the panel shape. Text modules have **alignment** (left/center/right) and a per-module **font**, and auto-scale their font to fit the box. All beat modules follow the global BPM and freeze when paused.
 
 ## Themes, fonts & shapes
 

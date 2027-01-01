@@ -328,8 +328,10 @@ class TextInput(Widget):
                 self.on_change(self.value)
             elif event.key == pygame.K_BACKSPACE:
                 self.value = self.value[:-1]
+                self.on_change(self.value)
             elif event.unicode and event.unicode.isprintable():
                 self.value += event.unicode
+                self.on_change(self.value)
             return True
         return False
 

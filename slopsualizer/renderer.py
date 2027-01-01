@@ -762,7 +762,20 @@ class Renderer:
         self._apply_audio()
 
     def _toggle_pause(self):
-        paused = not self.runtime.paused
+        if self.runtime.paused:
+            audio = self.config.data.get("audio", {})
+            countdown = int(audio.get("countdown", 0) or 0)
+            if (audio.get("mode") == "file" and countdown > 0
+                    and self.countdown_end is None):
+                # delay play: count down first, then resume
+                self._countdown_was_paused = False
+                self.countdown_end = self._now() + countdown
+                self.runtime.set_paused(True)
+                self.engine.set_paused(True)
+                return
+            paused = False
+        else:
+            paused = True
         self.runtime.set_paused(paused)
         self.engine.set_paused(paused)
 

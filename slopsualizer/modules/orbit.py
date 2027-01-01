@@ -9,7 +9,7 @@ class OrbitModule(Module):
     def draw(self, surface, rect, ctx):
         self.draw_panel(surface, rect, ctx)
         x, y, w, h = rect
-        phase = ctx.runtime.beat_phase()
+        phase = ctx.runtime.beat_phase() * float(self.spec.get("per_beat", 1))
         turns = float(self.spec.get("turns_per_beat", 1.0))
         ang = -math.pi / 2 + 2 * math.pi * phase * turns
         cx, cy = x + w / 2, y + h / 2

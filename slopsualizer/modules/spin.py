@@ -8,7 +8,7 @@ class SpinModule(Module):
     def draw(self, surface, rect, ctx):
         self.draw_panel(surface, rect, ctx)
         x, y, w, h = rect
-        phase = ctx.runtime.beat_phase()
+        phase = ctx.runtime.beat_phase() * float(self.spec.get("per_beat", 1))
         turns = float(self.spec.get("turns_per_beat", 1.0))
         angle = phase * 360.0 * turns
         d = min(w, h) * float(self.spec.get("size", 0.5))

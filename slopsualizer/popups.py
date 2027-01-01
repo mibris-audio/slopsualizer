@@ -8,7 +8,7 @@ PANEL_SHAPES = ["theme"] + SHAPE_THEMES + ["cube"]
 NUMERIC_FIELDS = {
     "line_width": (1, 12), "bins": (16, 128), "bars": (4, 128), "length": (0.1, 1.0),
     "dots": (4, 64), "dot_size": (3, 40), "font_size": (12, 200), "size": (0.1, 0.95),
-    "duty": (0.05, 0.9), "amount": (0.0, 2.0), "decay": (1.0, 12.0), "turns_per_beat": (0.1, 4.0),
+    "duty": (0.05, 0.9), "amount": (0.0, 2.0), "decay": (1.0, 12.0), "turns_per_beat": (-4.0, 4.0), "per_beat": (1, 8),
     "cols": (4, 48), "rows": (2, 24), "inner": (0.05, 0.45), "outer": (0.2, 0.49),
     "radius": (0.1, 0.45), "trail": (0.0, 1.0), "beats": (2, 8), "swing": (0.0, 1.0),
     "lift": (0.0, 1.0), "spread": (0.1, 0.5), "speed": (10.0, 300.0), "amplitude": (0.05, 0.5),
@@ -51,7 +51,7 @@ def settings_widgets(renderer, x, y, w):
             renderer._folded = fld
 
         widgets.append(FoldHeader(x, cy, col_w, text, is_folded, toggle))
-        return cy + 30, is_folded
+        return cy + 42, is_folded
 
     cy, skip = section(y, "audio", "Audio")
     if not skip:

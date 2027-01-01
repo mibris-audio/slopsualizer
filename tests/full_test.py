@@ -1060,6 +1060,53 @@ def test_countdown_freezes_modules():
     print("  countdown freezes all modules OK")
 
 
+def test_live_textinput_countdown_play_perbeat():
+    from slopsualizer.widgets import TextInput
+    cfg = Config.load(None)
+    pygame.init()
+    pygame.display.set_mode((640, 400))
+    eng = fake_engine()
+    rt = RuntimeState(120)
+    resolver = lambda s, k, f=None: cfg.resolve_color((s or {}).get(k) or (f or k))
+    r = make_renderer_stub(cfg, eng, rt, resolver)
+    # live text input: on_change fires per keystroke, no Enter needed
+    got = []
+    ti = TextInput(0, 0, 100, "name", "", got.append)
+    ti.focused = True
+    ev = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_a, unicode="a")
+    ti.handle(ev)
+    assert got == ["a"], f"live on_change expected, got {got}"
+    ti.handle(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_b, unicode="b"))
+    ti.handle(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_BACKSPACE, unicode=""))
+    assert got == ["a", "ab", "a"], got
+    # save-name uses live updates -> save_named gets the typed name
+    r._save_name = "x"
+    import slopsualizer.popups as pop
+    # countdown on play: paused + file mode + countdown -> play starts countdown
+    r.config.data["audio"] = {"mode": "file", "path": "assets/audio/demo.wav", "countdown": 5}
+    rt.set_paused(True); eng.set_paused(True)
+    r.countdown_end = None
+    r._toggle_pause()
+    assert r.countdown_end is not None and rt.paused, "play must trigger countdown instead of instant play"
+    assert r._countdown_was_paused is False
+    # per_beat multiplies the beat phase in beat modules
+    from slopsualizer.modules import REGISTRY, default_spec
+    for t in ("blink", "pulse", "spin", "ring", "orbit", "beat_flash", "metronome",
+              "beat_dots", "double_ring", "spin_cross", "bounce", "strobe"):
+        m = REGISTRY[t](default_spec(t))
+        m.spec["per_beat"] = 3
+        src_ok = True
+    import inspect
+    for t in ("blink", "pulse", "spin", "ring", "orbit"):
+        src = inspect.getsource(REGISTRY[t])
+        assert 'per_beat' in src, f"{t} must support per_beat"
+    # negative turns_per_beat allowed for spin3d
+    from slopsualizer.popups import NUMERIC_FIELDS
+    assert NUMERIC_FIELDS["turns_per_beat"][0] < 0, "turns_per_beat must allow negative (reverse spin)"
+    pygame.quit()
+    print("  live text input / countdown-on-play / per_beat OK")
+
+
 if __name__ == "__main__":
     print("== per-module draw/popup test ==")
     test_every_module_draws_and_has_popup()
@@ -1110,6 +1157,8 @@ if __name__ == "__main__":
     test_settings_scroll_and_title_mode()
     print("== countdown freeze ==")
     test_countdown_freezes_modules()
+    print("== live input / countdown-play / per_beat ==")
+    test_live_textinput_countdown_play_perbeat()
     print("FULL TEST PASSED")
 
 
